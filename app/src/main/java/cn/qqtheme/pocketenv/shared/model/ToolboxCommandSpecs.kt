@@ -43,13 +43,7 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
                     // 卸载主包并清理已下载的无头浏览器缓存，再撤销各智能体的 MCP 注册；
                     // chrome 软链仅在指向缓存目录时清理，不误伤指向他处的链接
                     "ubox-install npm-remove playwright ; rm -rf \"" + PLAYWRIGHT_CACHE_DIR + "\"" +
-                        " ; [ -L " +
-                        PLAYWRIGHT_CHROME_LINK +
-                        " ] && { case \"\$(readlink " +
-                        PLAYWRIGHT_CHROME_LINK +
-                        " 2>/dev/null)\" in \"" + PLAYWRIGHT_CACHE_DIR + "/\"*) rm -f " +
-                        PLAYWRIGHT_CHROME_LINK +
-                        ";; esac; }" +
+                        playwrightChromeLinkCleanup() +
                         " ; " + Toolbox.mcpRemoveScript("playwright")
                 },
                 status = { tool ->

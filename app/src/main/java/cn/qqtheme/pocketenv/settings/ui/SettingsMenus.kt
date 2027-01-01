@@ -30,6 +30,7 @@ import cn.qqtheme.pocketenv.shared.model.CjkFonts
 import cn.qqtheme.pocketenv.shared.model.MirrorOption
 import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_BROWSERS
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
 import cn.qqtheme.pocketenv.shared.ui.label
 
@@ -190,22 +191,18 @@ internal fun playwrightBrowserName(browser: String): Int =
     }
 
 /**
- * Playwright 无头浏览器列表（不含下载源，源在下一步单独选择）：
- * key 即浏览器 id（chromium/firefox/webkit），供「浏览器自动化」配置前的浏览器选择使用。
+ * Playwright 无头浏览器配置项：id 即浏览器 id（chromium/firefox/webkit），
+ * installed 决定单选是否可用以及行尾显示安装还是卸载。
  */
-internal fun playwrightBrowserChoices(
+internal fun playwrightBrowserOptions(
     state: SettingsUiState,
     context: Context,
-): List<MenuChoice> =
+): List<DialogState.BrowserOption> =
     PLAYWRIGHT_BROWSERS.map { browser ->
-        val installed = state.playwrightBrowsers[browser] == true
-        val selected = browser == state.playwrightBrowserChoice.substringBefore('_')
-        MenuChoice(
-            key = browser,
+        DialogState.BrowserOption(
+            id = browser,
             label = context.getString(playwrightBrowserName(browser)),
-            selected = selected,
-            // 未下载的浏览器显示下载图标；已下载的浏览器可直接勾选
-            downloadable = !installed,
+            installed = state.playwrightBrowsers[browser] == true,
         )
     }
 

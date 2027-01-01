@@ -193,6 +193,15 @@ object TestTags {
     /** 菜单（Menu）按稳定 key 定位条目，区别于其他弹窗的下标 tag。 */
     fun dialogItem(key: String) = "dialog_item_${'$'}$key"
 
+    /** 浏览器配置弹窗某行的安装/卸载按钮。 */
+    fun dialogBrowserAction(id: String) = "dialog_browser_action_$id"
+
+    /** 浏览器配置弹窗的设备名称下拉框。 */
+    fun dialogBrowserDevice() = "dialog_browser_device"
+
+    /** 浏览器配置弹窗设备下拉框的选项。 */
+    fun dialogBrowserDeviceOption(index: Int) = "dialog_browser_device_option_$index"
+
     fun dialogField(index: Int) = "dialog_field_$index"
 
     fun dialogFieldAction(index: Int) = "dialog_field_action_$index"

@@ -60,8 +60,12 @@
     <string name="settings_mcp_ai_search_region_intl">International</string>
     <string name="settings_mcp_ai_search_region_next">Next</string>
     <string name="settings_mcp_playwright_browser_title">Configure %1$s</string>
-    <string name="settings_mcp_playwright_browser_message">Installed browsers can be checked to continue straight to registration; tap an uninstalled browser to pick a download mirror (the download runs in the terminal).</string>
+    <string name="settings_mcp_playwright_browser_message">Select an installed browser to continue to registration; tap “Install” on an uninstalled browser to pick a download mirror (the download runs in the terminal).</string>
     <string name="settings_mcp_playwright_browser_next">Next</string>
+    <string name="settings_playwright_device_label">Device</string>
+    <string name="settings_playwright_uninstall_title">Uninstall %1$s?</string>
+    <string name="settings_playwright_uninstall_message">This removes the cached files for this browser only.</string>
+    <string name="settings_playwright_uninstall_action">Uninstall %1$s</string>
     <string name="settings_mcp_playwright_installed">Playwright installed</string>
     <string name="settings_mcp_playwright_download">Download Playwright</string>
     <string name="settings_mcp_ffmpeg_roots_title">Configure %1$s</string>

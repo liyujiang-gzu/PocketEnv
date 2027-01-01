@@ -92,6 +92,7 @@ fun PocketDialog(
         is DialogState.Choose -> ChooseDialog(state, onEvent)
         is DialogState.ChangeSet -> ChangeSetDialog(state, onEvent)
         is DialogState.MultiSelect -> MultiSelectDialog(state, onEvent)
+        is DialogState.BrowserConfig -> BrowserConfigDialog(state, onEvent)
         is DialogState.Form -> FormDialog(state, onEvent)
         is DialogState.Output -> OutputDialog(state, onEvent)
         is DialogState.Consent -> ConsentDialog(state, onEvent)
@@ -505,6 +506,130 @@ private fun MultiSelectDialog(
         confirmButton = {
             TextButton(
                 onClick = { onEvent(DialogEvent.MultiSelectConfirmed(selected.sorted().map { state.options[it].id })) },
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) { Text(state.confirmLabel) }
+        },
+        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
+    )
+}
+
+/** 浏览器自动化配置弹窗：已安装浏览器单选 + 行内安装/卸载 + 设备名称下拉。 */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BrowserConfigDialog(
+    state: DialogState.BrowserConfig,
+    onEvent: (DialogEvent) -> Unit,
+) {
+    var selected by rememberSaveable(state.initialSelected) { mutableStateOf(state.initialSelected) }
+    var device by rememberSaveable(state.initialDevice) { mutableStateOf(state.initialDevice) }
+    var deviceExpanded by remember { mutableStateOf(false) }
+    val optionSelectedDesc = stringResource(R.string.dialog_option_selected)
+    AlertDialog(
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
+        title = { Text(state.title) },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                state.message?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+                state.status?.let { status ->
+                    FormStatusRow(status, onEvent)
+                }
+                state.options.forEachIndexed { index, option ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().testTag(TestTags.dialogItem(index)),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = selected == option.id,
+                            enabled = option.installed,
+                            onClick = if (option.installed) ({ selected = option.id }) else null,
+                        )
+                        Text(
+                            text = option.label,
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .padding(start = 8.dp)
+                                    .then(
+                                        if (option.installed) {
+                                            Modifier.clickable { selected = option.id }
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
+                        )
+                        TextButton(
+                            onClick = { onEvent(DialogEvent.BrowserActionPressed(option.id)) },
+                            modifier = Modifier.testTag(TestTags.dialogBrowserAction(option.id)),
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (option.installed) R.string.settings_uninstall else R.string.settings_install,
+                                ),
+                            )
+                        }
+                    }
+                }
+                ExposedDropdownMenuBox(
+                    expanded = deviceExpanded,
+                    onExpandedChange = { deviceExpanded = it },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    PocketTextField(
+                        value = device,
+                        onValueChange = {},
+                        label = stringResource(R.string.settings_playwright_device_label),
+                        readOnly = true,
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = deviceExpanded) },
+                        modifier =
+                            Modifier
+                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                                .fillMaxWidth()
+                                .testTag(TestTags.dialogBrowserDevice()),
+                    )
+                    ExposedDropdownMenu(
+                        expanded = deviceExpanded,
+                        onDismissRequest = { deviceExpanded = false },
+                    ) {
+                        state.devices.forEachIndexed { index, item ->
+                            val current = item == device
+                            DropdownMenuItem(
+                                text = { Text(item) },
+                                trailingIcon =
+                                    if (current) {
+                                        {
+                                            Icon(
+                                                Icons.Default.Check,
+                                                contentDescription = optionSelectedDesc,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp),
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                onClick = {
+                                    device = item
+                                    deviceExpanded = false
+                                },
+                                modifier = Modifier.testTag(TestTags.dialogBrowserDeviceOption(index)),
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onEvent(DialogEvent.BrowserConfigConfirmed(selected.orEmpty(), device)) },
                 modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
             ) { Text(state.confirmLabel) }
         },

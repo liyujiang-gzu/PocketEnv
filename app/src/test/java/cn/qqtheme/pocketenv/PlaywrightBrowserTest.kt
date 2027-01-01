@@ -13,13 +13,16 @@
 package cn.qqtheme.pocketenv
 
 import cn.qqtheme.pocketenv.settings.ui.SettingsUiState
-import cn.qqtheme.pocketenv.settings.ui.playwrightBrowserChoices
+import cn.qqtheme.pocketenv.settings.ui.playwrightBrowserOptions
+import cn.qqtheme.pocketenv.shared.model.DEFAULT_PLAYWRIGHT_DEVICE
 import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_BROWSERS
+import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_DEVICES
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.ToolboxStatus
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.playwrightBrowserDownloadCommand
 import cn.qqtheme.pocketenv.shared.model.playwrightBrowserInstallCommand
+import cn.qqtheme.pocketenv.shared.model.playwrightBrowserRemoveCommand
 import cn.qqtheme.pocketenv.shared.model.removeCommand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -119,22 +122,86 @@ class PlaywrightBrowserTest {
     }
 
     @Test
-    fun `浏览器菜单按安装状态标记下载入口`() {
+    fun `浏览器配置项按安装状态标记单选与安装入口`() {
         val context = RuntimeEnvironment.getApplication()
         val state =
             SettingsUiState().apply {
                 playwrightBrowsers = mapOf("chromium" to true)
             }
-        val choices = playwrightBrowserChoices(state, context)
-        assertEquals("只列三个浏览器，不带下载源", PLAYWRIGHT_BROWSERS.size, choices.size)
-        assertTrue("选项 key 即浏览器 id", choices.map { it.key } == PLAYWRIGHT_BROWSERS)
+        val options = playwrightBrowserOptions(state, context)
+        assertEquals("只列三个浏览器，不带下载源", PLAYWRIGHT_BROWSERS.size, options.size)
+        assertTrue("选项 id 即浏览器 id", options.map { it.id } == PLAYWRIGHT_BROWSERS)
         assertTrue(
-            "已下载的浏览器可直接勾选",
-            choices.filter { it.key == "chromium" }.none { it.downloadable },
+            "已下载的浏览器可单选",
+            options.filter { it.id == "chromium" }.all { it.installed },
         )
         assertTrue(
-            "未下载的浏览器显示下载图标",
-            choices.filter { it.key != "chromium" }.all { it.downloadable },
+            "未下载的浏览器单选禁用并显示安装",
+            options.filter { it.id != "chromium" }.none { it.installed },
         )
+    }
+
+    @Test
+    fun `MCP命令按选择传递browser与device参数`() {
+        val chromium =
+            Toolbox.connectorConfigScript(
+                "playwright-mcp",
+                setOf("opencode"),
+                browser = "chromium",
+                device = "iPhone 15",
+            )!!
+        assertTrue("chromium 映射为 chrome", chromium.contains("playwright mcp --headless --browser=chrome --device=\"iPhone 15\""))
+        val firefox =
+            Toolbox.connectorConfigScript(
+                "playwright-mcp",
+                setOf("opencode"),
+                browser = "firefox",
+                device = "Desktop Firefox",
+            )!!
+        assertTrue(firefox.contains("--browser=firefox --device=\"Desktop Firefox\""))
+        val webkit =
+            Toolbox.connectorConfigScript(
+                "playwright-mcp",
+                setOf("opencode"),
+                browser = "webkit",
+                device = "iPad Pro 11",
+            )!!
+        assertTrue(webkit.contains("--browser=webkit --device=\"iPad Pro 11\""))
+    }
+
+    @Test
+    fun `MCP命令对非法浏览器与设备回退默认值`() {
+        val script = Toolbox.connectorConfigScript("playwright-mcp", setOf("opencode"), browser = "bad", device = "bad")!!
+        assertTrue(script.contains("--browser=chrome --device=\"$DEFAULT_PLAYWRIGHT_DEVICE\""))
+    }
+
+    @Test
+    fun `设备列表固定七项且默认iPhone 15`() {
+        assertEquals(
+            listOf(
+                "iPhone 15",
+                "iPhone 15 Pro Max",
+                "iPad Pro 11",
+                "Pixel 7",
+                "Desktop Chrome",
+                "Desktop Firefox",
+                "Desktop Safari",
+            ),
+            PLAYWRIGHT_DEVICES,
+        )
+        assertEquals("iPhone 15", DEFAULT_PLAYWRIGHT_DEVICE)
+    }
+
+    @Test
+    fun `按浏览器卸载只清理对应缓存`() {
+        val firefox = playwrightBrowserRemoveCommand("firefox")
+        assertTrue("只删 firefox 缓存", firefox.contains("rm -rf \"\$HOME/.cache/ms-playwright/firefox-\"*"))
+        assertFalse("不误删其他浏览器", firefox.contains("chromium-"))
+        assertFalse("不清理 chrome 软链", firefox.contains("/usr/local/bin/chrome"))
+
+        val chromium = playwrightBrowserRemoveCommand("chromium")
+        assertTrue("删除完整版与 headless shell 缓存", chromium.contains("chromium-\"*") && chromium.contains("chromium_headless_shell-\"*"))
+        assertTrue("仅在指向缓存时清理 chrome 软链", chromium.contains("[ -L /usr/local/bin/chrome ]"))
+        assertFalse("不误删 firefox", chromium.contains("firefox-"))
     }
 }

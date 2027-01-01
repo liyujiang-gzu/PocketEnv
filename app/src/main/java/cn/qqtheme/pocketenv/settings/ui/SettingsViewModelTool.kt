@@ -14,7 +14,9 @@ package cn.qqtheme.pocketenv.settings.ui
 
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.shared.model.DEFAULT_PLAYWRIGHT_DEVICE
 import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_BROWSERS
+import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_DEVICES
 import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.ToolSource
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -97,12 +99,13 @@ private suspend fun SettingsViewModel.detectRegisteredAgents(connectorId: String
         }
     }
 
-/** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除；[onPlaywrightDownload] 供浏览器下载跳终端，[onPlaywrightInstall] 供主包安装跳终端。 */
+/** MCP 连接器配置入口：先让用户勾选智能体，再按勾选结果注册/移除；[onPlaywrightDownload] 供浏览器下载跳终端，[onPlaywrightInstall] 供主包安装跳终端，[onPlaywrightUninstall] 供浏览器卸载跳终端。 */
 fun SettingsViewModel.configureMcp(
     tool: Toolbox.Tool?,
     onPlaywrightDownload: (browser: String, mirrorUrl: String?) -> Unit = { _, _ -> },
     onFfmpegInstall: () -> Unit = {},
     onPlaywrightInstall: () -> Unit = {},
+    onPlaywrightUninstall: (browser: String) -> Unit = {},
 ) {
     if (tool == null) return
     if (tool.id() == "ffmpeg-skill") {
@@ -136,15 +139,23 @@ fun SettingsViewModel.configureMcp(
         return
     }
     if (tool.id() == "playwright-mcp") {
-        // 浏览器自动化：已下载的浏览器可勾选，未下载的点击下载图标跳终端按源下载；
+        // 浏览器自动化：单选已安装浏览器并选择设备名称；行内安装/卸载跳终端；
         // 确认后勾选智能体注册，Playwright 主包缺失时随注册一并安装
         viewModelScope.launch {
             showPlaywrightBrowserPicker(
                 tool,
                 onDownload = onPlaywrightDownload,
                 onInstall = onPlaywrightInstall,
-            ) { key ->
-                viewModelScope.launch { runMcpConfigure(tool, prepare = playwrightPrepareScript(key)) }
+                onUninstall = onPlaywrightUninstall,
+            ) { browser, device ->
+                viewModelScope.launch {
+                    runMcpConfigure(
+                        tool,
+                        prepare = playwrightPrepareScript(browser),
+                        browser = browser,
+                        device = device,
+                    )
+                }
             }
         }
         return
@@ -154,14 +165,16 @@ fun SettingsViewModel.configureMcp(
     }
 }
 
-/** 连接器注册公共执行：勾选智能体生成脚本并执行，[env] 注入运行环境变量，[prepare] 为注册前前置脚本，空勾选视为仅清理。 */
+/** 连接器注册公共执行：勾选智能体生成脚本并执行，[env] 注入运行环境变量，[prepare] 为注册前前置脚本，[browser]/[device] 供浏览器自动化连接器传参，空勾选视为仅清理。 */
 internal suspend fun SettingsViewModel.runMcpConfigure(
     tool: Toolbox.Tool,
     env: List<String> = emptyList(),
     prepare: String = "",
+    browser: String? = null,
+    device: String? = null,
 ) {
     showMcpAgentPicker(tool) { ids ->
-        val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids), env, prepare)
+        val script = Toolbox.connectorConfigScript(tool.id(), HashSet(ids), env, prepare, browser, device)
         if (script == null) return@showMcpAgentPicker
         runConnectorScript(
             "configure-" + tool.id(),
@@ -181,39 +194,35 @@ private fun playwrightPrepareScript(browser: String): String {
 }
 
 /**
- * 第一步：无头浏览器选择（仅三个浏览器，不带下载源），顶部展示 Playwright 主包安装状态。
- * 已安装浏览器可勾选，下一步跳过选源直接进入智能体注册；
- * 未安装浏览器点击行进入第二步选源，确认后在终端下载。
+ * 第一步：浏览器与设备配置，顶部展示 Playwright 主包安装状态。
+ * 已安装浏览器可单选（未安装单选禁用），行尾安装/卸载按钮跳终端处理；
+ * 设备名称下拉默认 iPhone 15，确认后进入智能体注册。
  */
 internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
     tool: Toolbox.Tool,
     onDownload: (browser: String, mirrorUrl: String?) -> Unit,
     onInstall: () -> Unit = {},
-    onConfirm: (String) -> Unit,
+    onUninstall: (browser: String) -> Unit = {},
+    onConfirm: (browser: String, device: String) -> Unit,
 ) {
     val saved = prefs.playwrightBrowserChoice().substringBefore('_')
     val installed = ui.playwrightBrowsers
     val playwrightInstalled = isInstalled("playwright-mcp")
-    val choices =
-        playwrightBrowserChoices(ui, context).map {
-            DialogState.Choice(
-                it.key,
-                it.label,
-                // 已下载的浏览器可勾选；未下载的显示下载图标，点击进入选源下载流程
-                downloadable = installed[it.key] != true,
-            )
-        }
+    val options = playwrightBrowserOptions(ui, context)
     val preselect =
-        choices.indexOfFirst { it.id == saved && !it.downloadable }.takeIf { it >= 0 }
-            ?: choices.indexOfFirst { !it.downloadable }.takeIf { it >= 0 }
+        options.firstOrNull { it.id == saved && it.installed }?.id
+            ?: options.firstOrNull { it.installed }?.id
+    val savedDevice = ui.playwrightDeviceChoice.ifBlank { prefs.playwrightDeviceChoice() }
+    val device = savedDevice.takeIf { it in PLAYWRIGHT_DEVICES } ?: DEFAULT_PLAYWRIGHT_DEVICE
     showDialog(
-        DialogState.MultiSelect(
+        DialogState.BrowserConfig(
             context.getString(R.string.settings_mcp_playwright_browser_title, tool.title(context)),
             context.getString(R.string.settings_mcp_playwright_browser_message),
-            choices,
-            setOfNotNull(preselect),
+            options,
+            preselect,
+            PLAYWRIGHT_DEVICES,
+            device,
             context.getString(R.string.settings_mcp_playwright_browser_next),
-            itemSpacing = 10,
             status =
                 DialogState.FormStatus(
                     context.getString(R.string.tool_playwright_title),
@@ -224,23 +233,26 @@ internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
         ),
     ) { event ->
         when (event) {
-            is DialogEvent.MultiSelectConfirmed -> {
-                val browser = event.selectedIds.firstOrNull()
-                if (browser == null) {
-                    // 没有已安装浏览器可勾选：提示先点下载图标，弹窗保持打开
+            is DialogEvent.BrowserConfigConfirmed -> {
+                val browser = event.browserId
+                if (browser !in PLAYWRIGHT_BROWSERS || installed[browser] != true) {
+                    // 没有可用的已安装浏览器：提示先安装，弹窗保持打开
                     SnackbarManager.info(context.getString(R.string.settings_playwright_browser_required))
                     return@showDialog
                 }
-                if (browser !in PLAYWRIGHT_BROWSERS) return@showDialog
                 clearDialog()
-                rememberPlaywrightChoice(browser)
-                onConfirm(browser)
+                rememberPlaywrightChoice(browser, event.device)
+                onConfirm(browser, event.device)
             }
-            is DialogEvent.MultiSelectDownloadRequested -> {
+            is DialogEvent.BrowserActionPressed -> {
                 val browser = event.id
                 if (browser !in PLAYWRIGHT_BROWSERS) return@showDialog
                 clearDialog()
-                viewModelScope.launch { showPlaywrightSourcePicker(browser, onDownload) }
+                if (installed[browser] == true) {
+                    showPlaywrightUninstallConfirm(browser, onUninstall)
+                } else {
+                    viewModelScope.launch { showPlaywrightSourcePicker(browser, onDownload) }
+                }
             }
             is DialogEvent.FormStatusPressed -> {
                 if (playwrightInstalled) return@showDialog
@@ -250,6 +262,30 @@ internal suspend fun SettingsViewModel.showPlaywrightBrowserPicker(
             else -> {
                 // 其它事件类型仅在对应弹窗打开时产生
             }
+        }
+    }
+}
+
+/** 卸载浏览器前的确认：只清理该浏览器缓存，确认后跳终端执行。 */
+private fun SettingsViewModel.showPlaywrightUninstallConfirm(
+    browser: String,
+    onUninstall: (browser: String) -> Unit,
+) {
+    showDialog(
+        DialogState.Confirm(
+            context.getString(
+                R.string.settings_playwright_uninstall_title,
+                context.getString(playwrightBrowserName(browser)),
+            ),
+            context.getString(R.string.settings_playwright_uninstall_message),
+            context.getString(R.string.settings_uninstall),
+            true,
+            context.getString(R.string.dialog_cancel),
+        ),
+    ) { event ->
+        if (event is DialogEvent.ConfirmPressed) {
+            clearDialog()
+            onUninstall(browser)
         }
     }
 }

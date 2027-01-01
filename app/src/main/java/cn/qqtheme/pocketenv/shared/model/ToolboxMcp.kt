@@ -67,6 +67,18 @@ internal object ToolboxMcp {
     /** 视频编辑默认存储目录（guest 内绝对路径）。 */
     const val FFMPEG_SKILL_DEFAULT_ROOTS: String = "/root/Movies"
 
+    /** 浏览器自动化 MCP 启动命令：非法或缺省的浏览器/设备回退默认值，保证参数始终合法。 */
+    fun playwrightMcpCommand(
+        browser: String?,
+        device: String?,
+    ): String {
+        val browserId = browser?.takeIf { it in PLAYWRIGHT_BROWSERS } ?: PLAYWRIGHT_BROWSERS.first()
+        val deviceName = device?.takeIf { it in PLAYWRIGHT_DEVICES } ?: DEFAULT_PLAYWRIGHT_DEVICE
+        return "playwright mcp --headless --browser=" +
+            PLAYWRIGHT_MCP_BROWSERS.getValue(browserId) +
+            " --device=\"" + deviceName + "\""
+    }
+
     /**
      * 规整视频存储路径：`~` → `/root`，相对路径兜底到 `/root` 下，去掉尾部斜杠；
      * 空输入回落默认目录。
@@ -84,12 +96,15 @@ internal object ToolboxMcp {
      * [env] 为注入运行环境变量（如 SEARCH_REGION=cn-zh），经 coreutils `env` 包装进
      * 命令——`--` 之后宿主按 command=env 解析，execvp 语义下各宿主零差异。
      * [prepare] 为注册前的前置脚本（如 playwright-mcp 的主包与浏览器安装），逐行拼接在其前。
+     * [browser]、[device] 为浏览器自动化连接器的 `--browser` / `--device` 取值。
      */
     fun connectorConfigScript(
         connectorId: String,
         selected: Set<String>,
         env: List<String> = emptyList(),
         prepare: String = "",
+        browser: String? = null,
+        device: String? = null,
     ): String? {
         if (connectorId == "ai-search-mcp") {
             // 注册名取短为 ai-search（对齐 sculta 先例）；命令即 npm 全局 bin 本体。
@@ -100,10 +115,12 @@ internal object ToolboxMcp {
         if (connectorId == "playwright-mcp") {
             // 注册名 playwright（官方约定）；命令复用 Playwright 全局 bin 的
             // `playwright mcp` 子命令（>=1.62 主包内置 MCP server），浏览器与 CLI 同一份。
-            // `--` 之后的词由各宿主 CLI 解析为 command=playwright args=[mcp, --headless]；
+            // `--` 之后的词由各宿主 CLI 解析为 command=playwright args；
             // 必须 --headless——这里只装无头 shell，MCP 默认 headed 会找不到完整 Chromium。
+            // --browser / --device 按弹窗选择注入（设备名含空格，用双引号保留为单个 argv）。
             // [prepare] 承载 Playwright 主包与浏览器的安装（连接器自带，不再依赖环境页条目）。
-            val registration = mcpConfigureScript(mcpRegisterName(connectorId)!!, "playwright mcp --headless", selected)
+            val registration =
+                mcpConfigureScript(mcpRegisterName(connectorId)!!, playwrightMcpCommand(browser, device), selected)
             if (prepare.isEmpty()) return registration
             return prepare + "\n" + registration
         }
