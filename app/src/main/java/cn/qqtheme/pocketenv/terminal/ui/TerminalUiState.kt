@@ -71,9 +71,6 @@ interface TerminalCallbacks {
 
     fun onOpenSettings()
 
-    /** 抽屉专业版引导点击了解专业版：应用内打开官网专业版页。 */
-    fun onOpenPro() {}
-
     /** 长按会话条目结束该会话（服务会话列表下标）；运行中先弹确认。 */
     fun onStopSession(index: Int)
 

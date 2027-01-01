@@ -27,7 +27,7 @@ import cn.qqtheme.pocketenv.shared.state.Pro
  * <p>[feature] 为弹窗中的功能名，由调用方在组合期取好文案；[title]/[subtitle] 为卡片
  * 文案，缺省复用 [feature]。[badgeTag] 供测试定位，同页存在多枚徽标时传唯一值。
  * 收敛自 ToolCard proOnly、SystemTab GitHub 加速节点、AgenticTab 模型供应商卡与
- * 软著材料整理卡、SideDrawer 人工审查台五处同构实现，引导行为变化只需改这里。
+ * 软著材料整理卡四处同构实现，引导行为变化只需改这里。
  */
 @Composable
 fun ProEntryCard(

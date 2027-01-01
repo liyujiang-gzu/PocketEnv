@@ -113,7 +113,6 @@ fun WorkbenchScreen(
                 onNewSession = callbacks::onNewSession,
                 onSwitchSession = callbacks::onSwitchSession,
                 onStopSession = callbacks::onStopSession,
-                onOpenPro = callbacks::onOpenPro,
             )
         },
         overlay = {

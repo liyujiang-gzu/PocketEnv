@@ -91,7 +91,6 @@ fun SideDrawerContent(
     onNewSession: () -> Unit,
     onSwitchSession: (index: Int) -> Unit,
     onStopSession: ((index: Int) -> Unit)? = null,
-    onOpenPro: () -> Unit = {},
 ) {
     val fileActions =
         remember(gitCallbacks) {
@@ -131,9 +130,7 @@ fun SideDrawerContent(
                     actions = fileActions,
                     expanded = expanded,
                     focusMode = focusMode,
-                    compact = compact,
                     onSearchFocusChanged = { searchFocused = it },
-                    onOpenPro = onOpenPro,
                 )
             }
         }
@@ -205,9 +202,7 @@ private fun LazyListScope.gitGroup(
     actions: GitFileActions,
     expanded: MutableState<Set<String>>,
     focusMode: GitCompactFocus,
-    compact: Boolean,
     onSearchFocusChanged: (Boolean) -> Unit,
-    onOpenPro: () -> Unit,
 ) {
     item(key = "drawer-git-header") {
         HorizontalDivider(Modifier.padding(top = 8.dp))
@@ -274,22 +269,6 @@ private fun LazyListScope.gitGroup(
                 item(key = "drawer-git-busy") { GitBusyIndicator() }
             }
             if (focusMode == GitCompactFocus.NONE) {
-                // 紧凑高度下把空间留给操作与文件树，不渲染 Pro 入口
-                if (!compact) {
-                    item(key = "drawer-git-pro") {
-                        // 人工审查台 Pro 入口：社区版只展示能力说明，点击弹专业版引导（免费但不开源）
-                        ProEntryCard(
-                            feature = stringResource(R.string.pro_review_title),
-                            subtitle = stringResource(R.string.pro_review_desc),
-                            subtitleBelow = false,
-                            modifier =
-                                Modifier
-                                    .padding(horizontal = 12.dp, vertical = 4.dp)
-                                    .testTag("git_pro_review"),
-                            onDownload = onOpenPro,
-                        )
-                    }
-                }
                 item(key = "drawer-git-actions") {
                     GitActionRow(state, callbacks.onAction)
                 }
