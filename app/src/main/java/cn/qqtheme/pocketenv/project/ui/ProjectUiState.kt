@@ -67,6 +67,10 @@ data class ProjectContextMenu(
     val message: String? = null,
     /** 警告色条目 key（如缺签名时的「先生成签名」）；空表示没有。 */
     val warningKeys: Set<String> = emptySet(),
+    /** 二级菜单入口条目 key（如「打开方式」）；null 表示没有二级菜单。 */
+    val submenuKey: String? = null,
+    /** 二级菜单条目：点击 [submenuKey] 对应条目后在同一弹层内展示。 */
+    val submenuItems: List<DialogState.MenuItem> = emptyList(),
 )
 
 /** 新建项目模板菜单：锚定「新建」按钮的下拉菜单内容；纯数据，动作由宿主路由。 */
@@ -86,6 +90,9 @@ internal object ProjectMenuKeys {
     const val SETTINGS = "settings"
     const val RENAME = "rename"
     const val DELETE = "delete"
+
+    /** 二级菜单入口：打开方式（列出已安装编程智能体）。 */
+    const val OPEN_WITH = "open-with"
 
     /** 项目导出：先选格式（tar.gz / zip），再执行打包。 */
     const val EXPORT = "export"
