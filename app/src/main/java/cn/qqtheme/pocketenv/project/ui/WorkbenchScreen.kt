@@ -84,6 +84,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.PocketTextField
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerLayout
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.shared.ui.title
@@ -378,9 +379,13 @@ private fun DispatchWorkbench(
     callbacks: WorkbenchCallbacks,
 ) {
     val dispatch = state.dispatch
-    val acpAgents = state.installedAgents.filter { it.acpLaunchCommand() != null }
+    val agents = state.installedAgents
+    val supportedAgents = agents.filter { it.acpLaunchCommand() != null }
     val project = dispatch.projectName.ifBlank { state.projects.firstOrNull()?.name() ?: "" }
-    val agentId = dispatch.agentId.ifBlank { acpAgents.firstOrNull()?.id() ?: "" }
+    val agentId =
+        dispatch.agentId.takeIf { id -> supportedAgents.any { it.id() == id } }
+            ?: supportedAgents.firstOrNull()?.id()
+            ?: ""
     val canStart = !dispatch.running && dispatch.task.isNotBlank() && project.isNotBlank() && agentId.isNotBlank()
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -388,7 +393,7 @@ private fun DispatchWorkbench(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item { DispatchHeader() }
-        item { DispatchForm(state, acpAgents, project, agentId, callbacks) }
+        item { DispatchForm(state, agents, project, agentId, callbacks) }
         item { DispatchActionBar(dispatch, canStart, callbacks) }
         item { DispatchStatus(dispatch) }
         item { DispatchEventList(dispatch) }
@@ -412,13 +417,13 @@ private fun DispatchHeader() {
 @Composable
 private fun DispatchForm(
     state: ProjectUiState,
-    acpAgents: List<Toolbox.Tool>,
+    agents: List<Toolbox.Tool>,
     selectedProject: String,
     selectedAgentId: String,
     callbacks: WorkbenchCallbacks,
 ) {
     DispatchProjectPicker(state, selectedProject, callbacks)
-    DispatchAgentPicker(acpAgents, selectedAgentId, callbacks)
+    DispatchAgentPicker(agents, selectedAgentId, callbacks)
     PocketTextField(
         value = state.dispatch.task,
         onValueChange = callbacks::onDispatchTaskChange,
@@ -522,7 +527,7 @@ private fun DispatchProjectPicker(
     }
 }
 
-/** 智能体选择：只列已安装且支持 ACP 的智能体。 */
+/** 智能体选择：列出已安装的全部智能体；暂未接入 ACP 的点击提示开发中。 */
 @Composable
 private fun DispatchAgentPicker(
     agents: List<Toolbox.Tool>,
@@ -531,6 +536,7 @@ private fun DispatchAgentPicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val comingSoon = stringResource(R.string.project_coming_soon)
     val selected = agents.firstOrNull { it.id() == selectedId }
     AnchoredDropdownMenu(
         expanded = expanded,
@@ -554,7 +560,11 @@ private fun DispatchAgentPicker(
                 text = { Text(agent.title(context)) },
                 onClick = {
                     expanded = false
-                    callbacks.onDispatchAgent(agent.id())
+                    if (agent.acpLaunchCommand() != null) {
+                        callbacks.onDispatchAgent(agent.id())
+                    } else {
+                        SnackbarManager.info(comingSoon)
+                    }
                 },
                 modifier = Modifier.testTag(TestTags.HUB_PADE_AGENT + "_" + agent.id()),
             )

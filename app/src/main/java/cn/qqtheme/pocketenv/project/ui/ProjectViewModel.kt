@@ -97,7 +97,7 @@ class ProjectViewModel(
     /** 主线程投递器，用于把工作线程进度回调切回 UI。 */
     internal val mainHandler = Handler(Looper.getMainLooper())
 
-    /** 已安装 AI Agent（id → 工具），用于「使用 X 打开」菜单。 */
+    /** 已安装智能体（id → 工具）：项目启动器用于「使用 X 打开」，ACP 智能体用于派活页。 */
     @JvmField
     val installedAgents: MutableMap<String, Toolbox.Tool> = HashMap()
 
@@ -554,8 +554,9 @@ class ProjectViewModel(
                 val isAndroid = Projects.isAndroidType(project)
                 val isVite = Projects.isViteType(project)
                 val isMaven = Projects.isMavenType(project)
-                // 无 Agent 只挡「打开方式」：Git 操作与删除不依赖 Agent，未装 Agent 时仍应可用
-                if (installedAgents.isEmpty() && !isGit && !isAndroid && !isVite && !isMaven) {
+                // 无编程智能体只挡「打开方式」：Git 操作与删除不依赖 Agent，未装时仍应可用
+                val hasProjectAgent = Toolbox.projectAgents(app.toolboxLanguage()).any { installedAgents.containsKey(it.id()) }
+                if (!hasProjectAgent && !isGit && !isAndroid && !isVite && !isMaven) {
                     message = app.getString(R.string.project_no_agent)
                     items.add(DialogState.MenuItem(ProjectMenuKeys.SETTINGS, app.getString(R.string.menu_settings)))
                 } else {
@@ -733,7 +734,7 @@ class ProjectViewModel(
             onDone = { output ->
                 installedAgents.clear()
                 val installed = Toolbox.parseInstalled(output)
-                for (tool in Toolbox.projectAgents(app.toolboxLanguage())) {
+                for (tool in Toolbox.aiAgents(app.toolboxLanguage())) {
                     if (installed[tool.id()] == true) installedAgents[tool.id()] = tool
                 }
                 agentLoadState = AgentLoadState.DONE

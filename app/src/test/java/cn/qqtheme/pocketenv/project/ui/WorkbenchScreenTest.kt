@@ -36,11 +36,13 @@ import cn.qqtheme.pocketenv.shared.model.GitSearchHit
 import cn.qqtheme.pocketenv.shared.model.GitSearchState
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.UpdateMeta
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerState
 import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
+import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -339,6 +341,54 @@ class WorkbenchScreenTest {
             compose.runOnIdle { state.activeTab = tab }
             compose.onNodeWithText(context.getString(titleRes)).assertIsDisplayed()
         }
+    }
+
+    @Test
+    fun 派活页从已安装智能体选择且支持opencode和dsh() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                activeTab = ProjectTab.DISPATCH
+                projects = listOf(Projects.Project("web", "Git 仓库"))
+                installedAgents =
+                    listOf(
+                        Toolbox.require("opencode"),
+                        Toolbox.require("dsh"),
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_PADE_AGENT).performClick()
+        compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_opencode").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_dsh").assertIsDisplayed().performClick()
+        assertEquals("dsh", callbacks.dispatchAgent)
+    }
+
+    @Test
+    fun 派活页未支持的各分组智能体提示开发中() {
+        SnackbarManager.clearQueue()
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                activeTab = ProjectTab.DISPATCH
+                projects = listOf(Projects.Project("web", "Git 仓库"))
+                installedAgents =
+                    listOf(
+                        Toolbox.require("pi"),
+                        Toolbox.require("claude"),
+                        Toolbox.require("open-code-review"),
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_PADE_AGENT).performClick()
+        compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_claude").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_open-code-review").assertIsDisplayed().performClick()
+
+        assertNull("未支持智能体不应被选中", callbacks.dispatchAgent)
+        assertEquals(context.getString(R.string.project_coming_soon), SnackbarManager.lastMessage?.message)
     }
 
     @Test
