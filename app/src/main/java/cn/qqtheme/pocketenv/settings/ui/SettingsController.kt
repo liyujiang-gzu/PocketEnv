@@ -48,6 +48,7 @@ import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarType
 import cn.qqtheme.pocketenv.shared.ui.title
+import cn.qqtheme.pocketenv.shared.ui.toolboxLanguage
 import cn.qqtheme.pocketenv.shared.util.AndroidCompat
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.shared.util.UpdateSupport
@@ -371,7 +372,7 @@ class SettingsController(
     ) {
         runInTerminal(
             activity.getString(R.string.settings_install_action, title),
-            SkillPacks.installCommand(packId),
+            SkillPacks.installCommand(packId, activity.toolboxLanguage()),
         )
     }
 
@@ -382,7 +383,7 @@ class SettingsController(
         // 更新无破坏性，与安装一致直接执行；会话名沿用「卸载 + 标题」的拼装惯例
         runInTerminal(
             activity.getString(R.string.settings_reinstall) + " " + title,
-            SkillPacks.updateCommand(packId),
+            SkillPacks.updateCommand(packId, activity.toolboxLanguage()),
         )
     }
 

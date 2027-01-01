@@ -131,6 +131,9 @@ internal fun AgenticTab(
     val skillsTitle = stringResource(R.string.settings_section_agent_skills)
     // 分区归属由 SkillPacks.Pack.workflow 声明（分类原则见其 KDoc），UI 只按归属拆分渲染
     val (workflowPacks, plainSkillPacks) = state.skillPacks.partition { it.workflow() }
+    // 合规审查排在 Pro 占位卡之后
+    val (regularSkillPacks, trailingSkillPacks) =
+        plainSkillPacks.partition { it.id() != SkillPacks.COMPLIANCE_REVIEW_ID }
     val sections =
         buildList {
             SMART_SECTION_KEYS.forEach { key ->
@@ -147,8 +150,9 @@ internal fun AgenticTab(
                             AgenticSection(
                                 key,
                                 skillsTitle,
-                                plainSkillPacks.map { agenticSkillRow(it, context) } +
-                                    PRO_SKILL_SLOTS.map { agenticProSkillRow(it, context) },
+                                regularSkillPacks.map { agenticSkillRow(it, context) } +
+                                    PRO_SKILL_SLOTS.map { agenticProSkillRow(it, context) } +
+                                    trailingSkillPacks.map { agenticSkillRow(it, context) },
                             )
                         Toolbox.MCP_SECTION.titleKey() ->
                             AgenticSection(
@@ -391,6 +395,11 @@ private val SKILL_TEXTS =
             SkillText(
                 R.string.settings_skill_grilling_title,
                 R.string.settings_skill_grilling_summary,
+            ),
+        SkillPacks.COMPLIANCE_REVIEW_ID to
+            SkillText(
+                R.string.settings_skill_compliance_title,
+                R.string.settings_skill_compliance_summary,
             ),
     )
 

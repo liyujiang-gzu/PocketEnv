@@ -1410,7 +1410,7 @@ class SettingsScreenTest {
     }
 
     @Test
-    fun 智能页软著材料整理卡点击引导专业版() {
+    fun 智能页软著材料卡点击引导专业版() {
         val callbacks = RecordingCallbacks()
         render(
             SettingsUiState().apply {
@@ -1430,8 +1430,36 @@ class SettingsScreenTest {
         compose.onNodeWithTag(TestTags.skillCard("copyright_kit")).performClick()
         compose.onNodeWithTag("pro_guide_dialog").assertIsDisplayed()
         compose.onNodeWithTag("pro_guide_download").performClick()
-        assertTrue("软著材料整理应引导专业版", callbacks.downloadPro)
+        assertTrue("软著材料应引导专业版", callbacks.downloadPro)
         compose.onNodeWithTag("pro_guide_dialog").assertDoesNotExist()
+    }
+
+    @Test
+    fun 智能页合规审查卡支持安装更新卸载() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            SettingsUiState().apply {
+                tab = 2
+                expandedSections = setOf("settings_section_agent_skills")
+                skillPacks = SkillPacks.forLocale("zh")
+            }
+        render(state, callbacks)
+
+        val context = RuntimeEnvironment.getApplication()
+        compose.onNodeWithTag(TestTags.skillCard("compliance-review")).performScrollTo().assertExists()
+        compose.onNodeWithText(context.getString(R.string.settings_skill_compliance_title)).assertExists()
+        compose.onNodeWithTag(TestTags.skill("compliance-review")).performScrollTo().performClick()
+        assertEquals("compliance-review", callbacks.skillId)
+        assertEquals(context.getString(R.string.settings_skill_compliance_title), callbacks.skillTitle)
+
+        state.skillInstalled = mapOf("compliance-review" to true)
+        compose.waitForIdle()
+        compose.onNodeWithTag(TestTags.skillUpdate("compliance-review")).performScrollTo().performClick()
+        assertEquals("compliance-review", callbacks.skillUpdateId)
+        assertEquals(context.getString(R.string.settings_skill_compliance_title), callbacks.skillUpdateTitle)
+        compose.onNodeWithTag(TestTags.skillUninstall("compliance-review")).performScrollTo().performClick()
+        assertEquals("compliance-review", callbacks.skillUninstallId)
+        assertEquals(context.getString(R.string.settings_skill_compliance_title), callbacks.skillUninstallTitle)
     }
 
     @Test

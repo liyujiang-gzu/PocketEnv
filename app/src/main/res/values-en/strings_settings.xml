@@ -30,11 +30,11 @@
     <string name="settings_skill_hyperframes_summary">HyperFrames · Describe and render videos with web technologies</string>
     <string name="settings_skill_superpowers_zh_title">Superpowers</string>
     <string name="settings_skill_superpowers_zh_summary">superpowers-zh · Complete development methodology, Chinese edition</string>
-    <string name="settings_skill_brooks_title">Code Quality</string>
+    <string name="settings_skill_brooks_title">Engineering QA</string>
     <string name="settings_skill_brooks_summary">brooks-lint · Diagnose six code decay risks against 12 classic software engineering books</string>
-    <string name="settings_skill_impeccable_title">Impeccable</string>
+    <string name="settings_skill_impeccable_title">Design Aesthetics</string>
     <string name="settings_skill_impeccable_summary">impeccable · Design skills and UI anti-pattern detection; a superset of frontend-design</string>
-    <string name="settings_skill_jscpd_title">Jscpd</string>
+    <string name="settings_skill_jscpd_title">Reuse Governance</string>
     <string name="settings_skill_jscpd_summary">jscpd · Detect copy-paste and near-duplicate code to find refactoring hotspots</string>
     <string name="settings_skill_grilling_title">Grilling</string>
     <string name="settings_skill_grilling_summary">grilling · Relentlessly question plans, decisions or ideas</string>
@@ -42,8 +42,10 @@
     <string name="settings_workflow_tech_feasibility_summary">Built-in workflow · planned</string>
     <string name="settings_workflow_column_planning_title">Column Article Planning</string>
     <string name="settings_workflow_column_planning_summary">Built-in workflow · planned</string>
-    <string name="settings_skill_copyright_title">Software Copyright Kit</string>
+    <string name="settings_skill_copyright_title">Copyright Materials</string>
     <string name="settings_skill_copyright_summary">ccopyright-gen · Reads project source and config to generate .docx (application form guide, user manual, program identification materials, AIGC report)</string>
+    <string name="settings_skill_compliance_title">Compliance Review</string>
+    <string name="settings_skill_compliance_summary">compliance-review · Project compliance review covering copyright, license, privacy, security, etc.</string>
     <string name="settings_skill_uninstall_message">Deletes the skill folders this pack installed under ~/.agents/skills or removes its global npm package; agents will stop loading them.</string>
     <string name="settings_section_mcp">MCP Server</string>
     <string name="settings_mcp_hint">Connect external programs or systems — whether data can be fetched and third-party actions performed</string>

@@ -97,6 +97,13 @@ class SkillPacks private constructor() {
 
         private const val HYPERFRAMES = "hyperframes"
 
+        /** 合规审查技能包 id；中文从 Gitee 仓库下载，英文从 GitHub 仓库下载。 */
+        const val COMPLIANCE_REVIEW_ID = "compliance-review"
+
+        private const val COMPLIANCE_REVIEW_SKILL_PATH = ".agents/skills/$COMPLIANCE_REVIEW_ID/SKILL.md"
+        private const val COMPLIANCE_REVIEW_GITEE_URL = "https://gitee.com/li_yu_jiang/PocketEnv/raw/main/$COMPLIANCE_REVIEW_SKILL_PATH"
+        private const val COMPLIANCE_REVIEW_GITHUB_URL = "https://raw.githubusercontent.com/liyujiang-gzu/PocketEnv/main/$COMPLIANCE_REVIEW_SKILL_PATH"
+
         private val SUPERPOWERS = Pack("superpowers", "brainstorming", SUPERPOWERS_DIRS, workflow = true)
         private val SUPERPOWERS_ZH = Pack("superpowers_zh", "brainstorming", SUPERPOWERS_DIRS, workflow = true)
         private val HYPERFRAMES_PACK = Pack(HYPERFRAMES, HYPERFRAMES, emptyList(), workflow = true, npmPackage = HYPERFRAMES)
@@ -104,14 +111,33 @@ class SkillPacks private constructor() {
         private val IMPECCABLE = Pack("impeccable", "impeccable", listOf("impeccable"))
         private val JSCPD = Pack("jscpd", "jscpd", listOf("jscpd"))
         private val GRILLING = Pack("grilling", "grilling", listOf("grilling"))
+        private val COMPLIANCE_REVIEW = Pack(COMPLIANCE_REVIEW_ID, COMPLIANCE_REVIEW_ID, listOf(COMPLIANCE_REVIEW_ID))
 
-        private val ALL = listOf(SUPERPOWERS, SUPERPOWERS_ZH, HYPERFRAMES_PACK, BROOKS, IMPECCABLE, JSCPD, GRILLING)
+        private val ALL =
+            listOf(
+                SUPERPOWERS,
+                SUPERPOWERS_ZH,
+                HYPERFRAMES_PACK,
+                BROOKS,
+                IMPECCABLE,
+                JSCPD,
+                GRILLING,
+                COMPLIANCE_REVIEW,
+            )
 
         /** 英文环境用原版 superpowers，中文环境用 superpowers-zh；HyperFrames 等其余项语言无关。 */
         @JvmStatic
         fun forLocale(language: String?): List<Pack> {
             val zh = language != null && language.startsWith("zh")
-            return listOf(if (zh) SUPERPOWERS_ZH else SUPERPOWERS, HYPERFRAMES_PACK, BROOKS, IMPECCABLE, JSCPD, GRILLING)
+            return listOf(
+                if (zh) SUPERPOWERS_ZH else SUPERPOWERS,
+                HYPERFRAMES_PACK,
+                BROOKS,
+                IMPECCABLE,
+                JSCPD,
+                GRILLING,
+                COMPLIANCE_REVIEW,
+            )
         }
 
         /**
@@ -124,15 +150,26 @@ class SkillPacks private constructor() {
 
         /**
          * 安装命令：技能包走 npx，执行前确保 Node.js 已安装；全局 npm 工具复用
-         * {@code ubox-install npm}（自动补齐 Node.js 并统一日志/源设置）。
+         * {@code ubox-install npm}（自动补齐 Node.js 并统一日志/源设置）；合规审查按语言
+         * 从 Gitee（中文）/ GitHub（英文）仓库下载 SKILL.md 到通用目录。
          */
         @JvmStatic
-        fun installCommand(id: String): String =
-            if (id == HYPERFRAMES) {
-                npmInstallCommand(HYPERFRAMES, HYPERFRAMES)
-            } else {
-                NODE_GUARD + " && " + npxCommand(id)
+        fun installCommand(
+            id: String,
+            language: String? = null,
+        ): String =
+            when {
+                id == HYPERFRAMES -> npmInstallCommand(HYPERFRAMES, HYPERFRAMES)
+                id == COMPLIANCE_REVIEW_ID -> complianceDownloadCommand(language)
+                else -> NODE_GUARD + " && " + npxCommand(id)
             }
+
+        /** 下载最新 SKILL.md 覆盖到通用技能目录；安装与更新共用。 */
+        private fun complianceDownloadCommand(language: String?): String {
+            val url = if (language != null && language.startsWith("zh")) COMPLIANCE_REVIEW_GITEE_URL else COMPLIANCE_REVIEW_GITHUB_URL
+            return "mkdir -p \"\$HOME/.agents/skills/$COMPLIANCE_REVIEW_ID\" && curl -fsSL " +
+                url + " -o \"\$HOME/.agents/skills/$COMPLIANCE_REVIEW_ID/SKILL.md\""
+        }
 
         private fun npxCommand(id: String): String =
             when (id) {
@@ -155,20 +192,24 @@ class SkillPacks private constructor() {
          * <p>superpowers / jscpd / grilling 走 skills CLI 的 {@code update --global --yes}；
          * superpowers-zh / brooks 的安装器无 update 子命令，官方口径是重跑安装即更新；
          * impeccable 走官方当前推荐的 {@code update}；HyperFrames 复用全局 npm 安装以升级到最新版；
-         * {@code skills update} 是仍受支持的旧命名空间。
+         * 合规审查重新下载最新 SKILL.md；{@code skills update} 是仍受支持的旧命名空间。
          */
         @JvmStatic
-        fun updateCommand(id: String): String =
-            if (id == HYPERFRAMES) {
-                installCommand(id)
-            } else {
-                NODE_GUARD + " && " +
-                    when (id) {
-                        "superpowers", "jscpd", "grilling" -> "npx --yes --loglevel info skills update --global --yes"
-                        "superpowers_zh", "brooks" -> npxCommand(id)
-                        "impeccable" -> "npx --yes --loglevel info impeccable update"
-                        else -> throw IllegalArgumentException("未知技能包: " + id)
-                    }
+        fun updateCommand(
+            id: String,
+            language: String? = null,
+        ): String =
+            when {
+                id == HYPERFRAMES -> installCommand(id)
+                id == COMPLIANCE_REVIEW_ID -> complianceDownloadCommand(language)
+                else ->
+                    NODE_GUARD + " && " +
+                        when (id) {
+                            "superpowers", "jscpd", "grilling" -> "npx --yes --loglevel info skills update --global --yes"
+                            "superpowers_zh", "brooks" -> npxCommand(id)
+                            "impeccable" -> "npx --yes --loglevel info impeccable update"
+                            else -> throw IllegalArgumentException("未知技能包: " + id)
+                        }
             }
 
         /**

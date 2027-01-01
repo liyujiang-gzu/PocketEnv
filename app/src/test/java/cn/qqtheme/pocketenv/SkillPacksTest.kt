@@ -29,12 +29,27 @@ class SkillPacksTest {
 
     @Test
     fun `中文环境使用中文超能力包`() {
-        assertEquals(listOf("superpowers_zh", "hyperframes", "brooks", "impeccable", "jscpd", "grilling"), ids("zh"))
+        assertEquals(listOf("superpowers_zh", "hyperframes", "brooks", "impeccable", "jscpd", "grilling", "compliance-review"), ids("zh"))
     }
 
     @Test
     fun `英文环境使用原版超能力包`() {
-        assertEquals(listOf("superpowers", "hyperframes", "brooks", "impeccable", "jscpd", "grilling"), ids("en"))
+        assertEquals(listOf("superpowers", "hyperframes", "brooks", "impeccable", "jscpd", "grilling", "compliance-review"), ids("en"))
+    }
+
+    @Test
+    fun `合规审查按语言从对应仓库下载最新技能文件`() {
+        val zhInstall = SkillPacks.installCommand(SkillPacks.COMPLIANCE_REVIEW_ID, "zh")
+        assertTrue("中文应从 Gitee 下载", zhInstall.contains("https://gitee.com/li_yu_jiang/PocketEnv/raw/main/.agents/skills/compliance-review/SKILL.md"))
+        assertFalse("中文不应从 GitHub 下载", zhInstall.contains("github"))
+        assertTrue("应保存到通用技能目录", zhInstall.contains("\"\$HOME/.agents/skills/compliance-review/SKILL.md\""))
+        assertFalse("合规审查不走 npx", zhInstall.contains("npx"))
+        val enInstall = SkillPacks.installCommand(SkillPacks.COMPLIANCE_REVIEW_ID, "en")
+        assertTrue("英文应从 GitHub 下载", enInstall.contains("https://raw.githubusercontent.com/liyujiang-gzu/PocketEnv/main/.agents/skills/compliance-review/SKILL.md"))
+        assertFalse("英文不应从 Gitee 下载", enInstall.contains("gitee"))
+        assertEquals("更新应重新获取中文最新内容", zhInstall, SkillPacks.updateCommand(SkillPacks.COMPLIANCE_REVIEW_ID, "zh"))
+        assertEquals("更新应重新获取英文最新内容", enInstall, SkillPacks.updateCommand(SkillPacks.COMPLIANCE_REVIEW_ID, "en"))
+        assertEquals("rm -rf \"\$HOME/.agents/skills/compliance-review\"", SkillPacks.uninstallCommand(SkillPacks.COMPLIANCE_REVIEW_ID))
     }
 
     @Test
@@ -128,6 +143,7 @@ class SkillPacksTest {
         assertTrue(SkillPacks.uninstallCommand("impeccable").contains("\"\$HOME/.agents/skills/impeccable\""))
         assertTrue(SkillPacks.uninstallCommand("jscpd").contains("\"\$HOME/.agents/skills/jscpd\""))
         assertTrue(SkillPacks.uninstallCommand("grilling").contains("\"\$HOME/.agents/skills/grilling\""))
+        assertTrue(SkillPacks.uninstallCommand("compliance-review").contains("\"\$HOME/.agents/skills/compliance-review\""))
     }
 
     @Test
@@ -155,6 +171,7 @@ class SkillPacksTest {
         assertEquals(listOf("impeccable"), pack("zh", "impeccable").dirs())
         assertEquals(listOf("jscpd"), pack("zh", "jscpd").dirs())
         assertEquals(listOf("grilling"), pack("zh", "grilling").dirs())
+        assertEquals(listOf("compliance-review"), pack("zh", "compliance-review").dirs())
     }
 
     @Test
@@ -168,5 +185,6 @@ class SkillPacksTest {
             assertTrue("状态脚本应输出 $id 未安装", script.contains("skill_$id=0"))
         }
         assertTrue("HyperFrames 状态检测应检查命令", script.contains("command -v hyperframes"))
+        assertTrue("合规审查状态检测应检查技能目录", script.contains("\$HOME/.agents/skills/compliance-review"))
     }
 }
