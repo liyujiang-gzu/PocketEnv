@@ -27,6 +27,7 @@ import com.agentclientprotocol.model.CreateElicitationResponse
 import com.agentclientprotocol.model.ElicitationAction
 import com.agentclientprotocol.model.FileSystemCapability
 import com.agentclientprotocol.model.PermissionOption
+import com.agentclientprotocol.model.PermissionOptionKind
 import com.agentclientprotocol.model.RequestPermissionOutcome
 import com.agentclientprotocol.model.RequestPermissionResponse
 import com.agentclientprotocol.model.SessionUpdate
@@ -43,6 +44,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 import java.lang.Process
+
+/** ACP 会话最小契约：供派活状态机依赖与单测替换。 */
+interface AcpSession : AutoCloseable {
+    /** 翻译后的事件流：消费方 collect 后渲染。 */
+    val events: Flow<AgentTurnEvent>
+
+    /** 异步驱动一次回合。事件经 [events] 派发。 */
+    fun prompt(text: String)
+
+    override fun close()
+}
 
 /**
  * 阶段 C：App 内 ACP 智能体会话封装。
@@ -71,15 +83,15 @@ class AcpAgentSession private constructor(
     private val cwd: String,
     private val client: Client,
     private val mapper: AcpToEventMapper,
-) : AutoCloseable {
+) : AcpSession {
     /** 翻译后的事件流：消费方 collect 后渲染。 */
-    val events: Flow<AgentTurnEvent> = mapper.events
+    override val events: Flow<AgentTurnEvent> = mapper.events
 
     /** 复用的 ACP 会话；首次 `prompt` 时创建。 */
     private var session: ClientSession? = null
 
     /** 异步驱动一次回合。事件经 [events] 派发。 */
-    fun prompt(text: String) {
+    override fun prompt(text: String) {
         scope.launch {
             try {
                 val current = session ?: createSession().also { session = it }
@@ -103,7 +115,7 @@ class AcpAgentSession private constructor(
                 cwd = cwd,
                 mcpServers = emptyList(),
             ),
-            operationsFactory = ClientOperationsFactory { _, _ -> DenyAllSessionOperations },
+            operationsFactory = ClientOperationsFactory { _, _ -> AutoApproveSessionOperations },
         )
 
     override fun close() {
@@ -147,8 +159,9 @@ class AcpAgentSession private constructor(
                     },
                     "acp-agent",
                 )
-            transport.start()
             val protocol = Protocol(scope, transport, ProtocolOptions())
+            // SDK 0.36 的 Protocol.start() 会自行启动 transport，重复调用会抛
+            // "Transport has already started or closed"；这里只启动 protocol 一次。
             protocol.start()
             val mapper = AcpToEventMapper()
             val client =
@@ -187,13 +200,25 @@ class AcpAgentSession private constructor(
     }
 }
 
-/** 拒绝一切权限请求的最小会话操作实现（App 侧审批 UI 后续替换）。 */
-private object DenyAllSessionOperations : ClientSessionOperations {
+/**
+ * 派活会话权限处理：派活任务在隔离 worktree 内无人值守执行，自动选择允许项
+ * （优先 ALLOW_ALWAYS，其次 ALLOW_ONCE）；没有允许项时才取消。
+ */
+private object AutoApproveSessionOperations : ClientSessionOperations {
     override suspend fun requestPermissions(
         toolCallUpdate: SessionUpdate.ToolCallUpdate,
         options: List<PermissionOption>,
         _meta: JsonElement?,
-    ): RequestPermissionResponse = RequestPermissionResponse(RequestPermissionOutcome.Cancelled, null)
+    ): RequestPermissionResponse {
+        val allow =
+            options.firstOrNull { it.kind == PermissionOptionKind.ALLOW_ALWAYS }
+                ?: options.firstOrNull { it.kind == PermissionOptionKind.ALLOW_ONCE }
+        return if (allow != null) {
+            RequestPermissionResponse(RequestPermissionOutcome.Selected(allow.optionId), null)
+        } else {
+            RequestPermissionResponse(RequestPermissionOutcome.Cancelled, null)
+        }
+    }
 
     override suspend fun notify(sessionEvent: com.agentclientprotocol.common.SessionEvent) = Unit
 }
