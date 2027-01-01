@@ -1091,8 +1091,9 @@ class ToolboxTest {
         assertTrue("pnpm 直连官方脚本，不提供选源", pnpm.sources().isEmpty())
         assertInstallContract(
             pnpm,
-            "curl -fsSL --progress-bar https://get.pnpm.io/install.sh | sh -",
-            "add -g @pnpm/pnpr --loglevel info",
+            "curl -fsSL --progress-bar https://get.pnpm.io/install.sh | PNPM_CONFIG_PACKAGE_IMPORT_METHOD=copy sh -",
+            "PNPM_CONFIG_PACKAGE_IMPORT_METHOD=copy \"\$pn\" add -g @pnpm/pnpr --loglevel info",
+            "\"\$pn\" config set --global package-import-method copy",
             "/usr/local/bin/pnpm",
         )
         assertRemoveContract(pnpm, "\$HOME/.local/share/pnpm", "\$HOME/.pnpm", "rm -f /usr/local/bin/pnpm")
