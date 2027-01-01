@@ -38,7 +38,7 @@ onMounted(() => {
             <a class="btn btn-ghost" href="https://github.com/liyujiang-gzu/PocketEnv/releases" target="_blank" rel="noopener">
               <span data-zh="GitHub 下载" data-en="GitHub release">GitHub 下载</span>
             </a>
-            <p class="dl-note" data-zh="需要 arm64 Android 10（API 29）及以上，已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。" data-en="Requires arm64 Android 10 (API 29) or newer. Verified on real device: Redmi K70 Pro (HyperOS 3, Android 16)">需要 arm64 Android 10（API 29）及以上，已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。</p>
+            <p class="dl-note" data-zh="需要 arm64 Android 10（API 29）及以上，建议可用运存 ≥8G，可用磁盘空间 ≥50G。已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。" data-en="Requires arm64 Android 10 (API 29) or newer. Recommended: ≥ 8 GB available RAM, ≥ 50 GB free disk space. Verified on real device: Redmi K70 Pro (HyperOS 3, Android 16)">需要 arm64 Android 10（API 29）及以上，建议可用运存 ≥8G，可用磁盘空间 ≥50G。已在真机验证：红米 K70 Pro（HyperOS 3，Android 16）。</p>
           </div>
         </div>
       </div>
