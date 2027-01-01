@@ -382,15 +382,16 @@ internal val TOOL_COMMAND_SPECS: Map<String, ToolCommandSpec> =
         "pnpm" to
             ToolCommandSpec(
                 install = { _, _ ->
-                    // 官方安装脚本（独立版，无需另装 Node）；它写进 rc 的 PATH 在非交互 shell 不生效，
+                    // 官方安装脚本（独立版，无需另装 Node）内部已执行 pnpm setup；它写进 rc 的 PATH 在非交互 shell 不生效，
                     // 补 [PNPM_BIN_LINK] 软链（复用 uv 经验）；按二进制候选定位刚装的 pnpm，
-                    // 同链安装 pnpr 插件。
+                    // 同链安装 pnpr 插件（--loglevel info 输出详细安装日志）。
+                    // 注意：proot link2symlink 下再次执行 pnpm setup 会把 /proc/self/exe 解析为 /.l2s 而失败，不要显式追加。
                     "curl -fsSL --progress-bar https://get.pnpm.io/install.sh | sh -" +
                         "\npn=\$(ls -d " +
                         PNPM_BIN_CANDIDATES.joinToString(" ") { "\"" + it + "\"" } +
                         " 2>/dev/null | head -n 1)" +
                         "\nif [ -n \"\$pn\" ]; then ln -sf \"\$pn\" " + PNPM_BIN_LINK +
-                        " && \"\$pn\" add -g @pnpm/pnpr && echo 已安装 pnpm（含 pnpr 插件）;" +
+                        " && \"\$pn\" add -g @pnpm/pnpr --loglevel info && echo 已安装 pnpm（含 pnpr 插件）;" +
                         " else echo 未找到 pnpm 二进制; fi"
                 },
                 update = { _ -> "pnpm self-update" },

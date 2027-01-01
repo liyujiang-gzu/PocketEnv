@@ -1092,7 +1092,7 @@ class ToolboxTest {
         assertInstallContract(
             pnpm,
             "curl -fsSL --progress-bar https://get.pnpm.io/install.sh | sh -",
-            "add -g @pnpm/pnpr",
+            "add -g @pnpm/pnpr --loglevel info",
             "/usr/local/bin/pnpm",
         )
         assertRemoveContract(pnpm, "\$HOME/.local/share/pnpm", "\$HOME/.pnpm", "rm -f /usr/local/bin/pnpm")
