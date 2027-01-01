@@ -15,4 +15,4 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-./gradlew --no-configuration-cache :app:spotlessCheck :app:verifyLicenseReport :app:lintDebug
+./gradlew :app:spotlessCheck :app:verifyLicenseReport :app:lintDebug
