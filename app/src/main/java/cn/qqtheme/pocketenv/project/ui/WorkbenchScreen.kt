@@ -14,7 +14,6 @@ package cn.qqtheme.pocketenv.project.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,7 +35,6 @@ import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -45,7 +43,6 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,7 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -65,11 +61,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.acp.AgentTurnEvent
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.Projects
-import cn.qqtheme.pocketenv.shared.model.Toolbox
-import cn.qqtheme.pocketenv.shared.model.acpLaunchCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.AnchoredDropdownMenu
@@ -80,11 +73,9 @@ import cn.qqtheme.pocketenv.shared.ui.components.GitDrawerCallbacks
 import cn.qqtheme.pocketenv.shared.ui.components.ItemCard
 import cn.qqtheme.pocketenv.shared.ui.components.PageScaffold
 import cn.qqtheme.pocketenv.shared.ui.components.PocketDialog
-import cn.qqtheme.pocketenv.shared.ui.components.PocketTextField
 import cn.qqtheme.pocketenv.shared.ui.components.SectionHeader
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerContent
 import cn.qqtheme.pocketenv.shared.ui.components.SideDrawerLayout
-import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.theme.LocalPocketWarning
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import cn.qqtheme.pocketenv.shared.ui.title
@@ -126,8 +117,13 @@ fun WorkbenchScreen(
             )
         },
         overlay = {
-            state.dialog?.let {
-                PocketDialog(it, onEvent = callbacks::onDialogEvent)
+            val selectedTask = state.tasks.firstOrNull { it.id == state.selectedTaskId }
+            if (selectedTask != null) {
+                TaskDetailOverlay(selectedTask, callbacks)
+            } else {
+                state.dialog?.let {
+                    PocketDialog(it, onEvent = callbacks::onDialogEvent)
+                }
             }
         },
     ) {
@@ -158,7 +154,7 @@ fun WorkbenchScreen(
             when (state.activeTab) {
                 ProjectTab.PROJECT -> ProjectWorkbench(state, callbacks, padding)
                 ProjectTab.DISPATCH -> DispatchWorkbench(state, callbacks)
-                ProjectTab.TASKS -> TasksWorkbench()
+                ProjectTab.TASKS -> TasksWorkbench(state, callbacks)
                 ProjectTab.MINE -> MineWorkbench(callbacks)
             }
         }
@@ -369,248 +365,6 @@ private fun PadeTabBar(
             label = { Text(stringResource(R.string.project_tab_mine)) },
             modifier = Modifier.testTag(TestTags.HUB_TAB_MINE),
         )
-    }
-}
-
-/** 派活 tab：派给（项目）+ 智能体 + 任务描述 + 派活/停止 + 事件流（ACP 会话）。 */
-@Composable
-private fun DispatchWorkbench(
-    state: ProjectUiState,
-    callbacks: WorkbenchCallbacks,
-) {
-    val dispatch = state.dispatch
-    val agents = state.installedAgents
-    val supportedAgents = agents.filter { it.acpLaunchCommand() != null }
-    val project = dispatch.projectName.ifBlank { state.projects.firstOrNull()?.name() ?: "" }
-    val agentId =
-        dispatch.agentId.takeIf { id -> supportedAgents.any { it.id() == id } }
-            ?: supportedAgents.firstOrNull()?.id()
-            ?: ""
-    val canStart = !dispatch.running && dispatch.task.isNotBlank() && project.isNotBlank() && agentId.isNotBlank()
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item { DispatchHeader() }
-        item { DispatchForm(state, agents, project, agentId, callbacks) }
-        item { DispatchActionBar(dispatch, canStart, callbacks) }
-        item { DispatchStatus(dispatch) }
-        item { DispatchEventList(dispatch) }
-    }
-}
-
-/** 派活标题区。 */
-@Composable
-private fun DispatchHeader() {
-    SectionHeader(title = stringResource(R.string.pade_dispatch_title))
-    ContentCard(contentPadding = PaddingValues(16.dp)) {
-        Text(
-            text = stringResource(R.string.pade_dispatch_hint),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-/** 派活表单：项目选择、智能体选择、任务输入。 */
-@Composable
-private fun DispatchForm(
-    state: ProjectUiState,
-    agents: List<Toolbox.Tool>,
-    selectedProject: String,
-    selectedAgentId: String,
-    callbacks: WorkbenchCallbacks,
-) {
-    DispatchProjectPicker(state, selectedProject, callbacks)
-    DispatchAgentPicker(agents, selectedAgentId, callbacks)
-    PocketTextField(
-        value = state.dispatch.task,
-        onValueChange = callbacks::onDispatchTaskChange,
-        label = stringResource(R.string.pade_dispatch_task_label),
-        placeholder = stringResource(R.string.pade_dispatch_task_hint),
-        singleLine = false,
-        minLines = 3,
-        modifier = Modifier.testTag(TestTags.HUB_PADE_TASK),
-    )
-}
-
-/** 派活动作栏：启动/停止按钮。 */
-@Composable
-private fun DispatchActionBar(
-    dispatch: DispatchUiState,
-    canStart: Boolean,
-    callbacks: WorkbenchCallbacks,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button(
-            onClick = callbacks::onDispatchStart,
-            enabled = canStart,
-            modifier = Modifier.testTag(TestTags.HUB_PADE_START),
-        ) { Text(stringResource(R.string.pade_dispatch_start)) }
-        OutlinedButton(
-            onClick = callbacks::onDispatchStop,
-            enabled = dispatch.running,
-            modifier = Modifier.testTag(TestTags.HUB_PADE_STOP),
-        ) { Text(stringResource(R.string.pade_dispatch_stop)) }
-    }
-}
-
-/** 派活运行状态与错误展示。 */
-@Composable
-private fun DispatchStatus(dispatch: DispatchUiState) {
-    if (dispatch.running) {
-        Text(
-            text = stringResource(R.string.pade_dispatch_running),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-    dispatch.error?.let { error ->
-        Text(
-            text = stringResource(R.string.pade_dispatch_error, error),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.testTag(TestTags.HUB_PADE_DISPATCH),
-        )
-    }
-}
-
-/** 派活事件流列表。 */
-@Composable
-private fun DispatchEventList(dispatch: DispatchUiState) {
-    if (dispatch.events.isNotEmpty()) {
-        Column {
-            SectionHeader(title = stringResource(R.string.pade_dispatch_events))
-            dispatch.events.forEach { event ->
-                DispatchEventRow(event)
-            }
-        }
-    }
-}
-
-/** 派给选择：从当前项目列表里挑一个。 */
-@Composable
-private fun DispatchProjectPicker(
-    state: ProjectUiState,
-    selected: String,
-    callbacks: WorkbenchCallbacks,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    AnchoredDropdownMenu(
-        expanded = expanded,
-        onDismissRequest = { expanded = false },
-        anchor = {
-            ItemCard(
-                title = selected.ifBlank { stringResource(R.string.pade_dispatch_no_projects) },
-                subtitle = stringResource(R.string.pade_dispatch_project_label),
-                modifier = Modifier.testTag(TestTags.HUB_PADE_PROJECT),
-                onClick =
-                    if (state.projects.isEmpty()) {
-                        null
-                    } else {
-                        { expanded = true }
-                    },
-            )
-        },
-    ) {
-        state.projects.forEach { project ->
-            DropdownMenuItem(
-                text = { Text(project.name()) },
-                onClick = {
-                    expanded = false
-                    callbacks.onDispatchProject(project.name())
-                },
-                modifier = Modifier.testTag(TestTags.HUB_PADE_PROJECT + "_" + project.name()),
-            )
-        }
-    }
-}
-
-/** 智能体选择：列出已安装的全部智能体；暂未接入 ACP 的点击提示开发中。 */
-@Composable
-private fun DispatchAgentPicker(
-    agents: List<Toolbox.Tool>,
-    selectedId: String,
-    callbacks: WorkbenchCallbacks,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val context = LocalContext.current
-    val comingSoon = stringResource(R.string.project_coming_soon)
-    val selected = agents.firstOrNull { it.id() == selectedId }
-    AnchoredDropdownMenu(
-        expanded = expanded,
-        onDismissRequest = { expanded = false },
-        anchor = {
-            ItemCard(
-                title = selected?.title(context) ?: stringResource(R.string.pade_dispatch_no_agents),
-                subtitle = stringResource(R.string.pade_dispatch_agent_label),
-                modifier = Modifier.testTag(TestTags.HUB_PADE_AGENT),
-                onClick =
-                    if (agents.isEmpty()) {
-                        null
-                    } else {
-                        { expanded = true }
-                    },
-            )
-        },
-    ) {
-        agents.forEach { agent ->
-            DropdownMenuItem(
-                text = { Text(agent.title(context)) },
-                onClick = {
-                    expanded = false
-                    if (agent.acpLaunchCommand() != null) {
-                        callbacks.onDispatchAgent(agent.id())
-                    } else {
-                        SnackbarManager.info(comingSoon)
-                    }
-                },
-                modifier = Modifier.testTag(TestTags.HUB_PADE_AGENT + "_" + agent.id()),
-            )
-        }
-    }
-}
-
-/** 一条回合事件：思考 / 文本 / 工具调用 / 完成 / 错误。 */
-@Composable
-private fun DispatchEventRow(event: AgentTurnEvent) {
-    val text =
-        when (event) {
-            is AgentTurnEvent.Reasoning -> stringResource(R.string.pade_dispatch_reasoning, event.content)
-            is AgentTurnEvent.Text -> event.content
-            is AgentTurnEvent.ToolCall -> stringResource(R.string.pade_dispatch_tool, event.name)
-            AgentTurnEvent.Finished -> stringResource(R.string.pade_dispatch_finished)
-            is AgentTurnEvent.Error -> stringResource(R.string.pade_dispatch_error, event.message)
-        }
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        color = if (event is AgentTurnEvent.Error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-    )
-}
-
-/** 任务 tab 占位工作台：过滤条 + 待审查/进行中/已完成占位卡片。 */
-@Composable
-private fun TasksWorkbench() {
-    LazyColumn(
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        item {
-            SectionHeader(title = stringResource(R.string.pade_tasks_title))
-        }
-        item {
-            ContentCard {
-                Text(
-                    text = stringResource(R.string.pade_tasks_placeholder),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(16.dp).testTag(TestTags.HUB_PADE_TASKS),
-                )
-            }
-        }
     }
 }
 
@@ -872,11 +626,19 @@ private object NoOpWorkbenchCallbacks : WorkbenchCallbacks {
 
     override fun onDispatchAgent(agentId: String) {}
 
+    override fun onDispatchBaseBranch(branch: String) {}
+
     override fun onDispatchTaskChange(task: String) {}
 
     override fun onDispatchStart() {}
 
     override fun onDispatchStop() {}
+
+    override fun onTaskFilter(filter: TaskFilter) {}
+
+    override fun onTaskOpen(taskId: String) {}
+
+    override fun onTaskClose() {}
 
     override fun onCloneProject() {}
 

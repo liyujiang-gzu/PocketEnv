@@ -14,10 +14,12 @@ package cn.qqtheme.pocketenv
 
 import android.content.Context
 import android.os.Looper
+import cn.qqtheme.pocketenv.project.ui.ProjectTab
 import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.Projects
+import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -254,6 +256,53 @@ class ProjectControllerTest {
             "未识别键必须给出可见反馈，否则与「按钮没反应」无法区分",
             app.getString(R.string.terminal_git_unknown_action, "unknown-action"),
             SnackbarManager.lastMessage?.message,
+        )
+    }
+
+    @Test
+    fun `进入派活页读取项目分支并默认当前分支`() {
+        TestRootfs.fakeInstalled(app)
+        projectRepo.scanOutput = "package.json,|demo\n"
+        val controller = buildActivity().projectController
+        controller.onCreate()
+        await { controller.ui.projects.any { it.name() == "demo" } }
+        projectRepo.gitBranchesResult = "main\ndevelop\n"
+        projectRepo.gitCurrentBranchResult = "develop\n"
+
+        controller.onSelectTab(ProjectTab.DISPATCH)
+
+        await { controller.ui.dispatch.branches == listOf("main", "develop") }
+        assertEquals("develop", controller.ui.dispatch.baseBranch)
+        assertTrue(projectRepo.events().contains(Call.GitBranches("/root/work/demo")))
+        assertTrue(projectRepo.events().contains(Call.GitCurrentBranch("/root/work/demo")))
+    }
+
+    @Test
+    fun `派活创建工作树失败时提示错误且不切换任务页`() {
+        TestRootfs.fakeInstalled(app)
+        val controller = buildActivity().projectController
+        controller.onCreate()
+        await { !controller.ui.loading }
+        controller.ui.projects = listOf(Projects.Project("demo", "Git 仓库"))
+        controller.ui.installedAgents = listOf(Toolbox.require("opencode"))
+        controller.ui.dispatch.projectName = "demo"
+        controller.ui.dispatch.agentId = "opencode"
+        controller.ui.dispatch.branches = listOf("main")
+        controller.ui.dispatch.baseBranch = "main"
+        controller.ui.dispatch.task = "修复登录限流"
+        projectRepo.createWorktreeError = java.io.IOException("worktree 失败")
+
+        controller.onDispatchStart()
+
+        await {
+            controller.ui.dispatch.error
+                ?.contains("worktree 失败") == true
+        }
+        assertEquals(ProjectTab.PROJECT, controller.ui.activeTab)
+        assertTrue(controller.ui.tasks.isEmpty())
+        assertFalse(controller.ui.dispatch.preparing)
+        assertTrue(
+            SnackbarManager.lastMessage?.message?.contains("worktree 失败") == true,
         )
     }
 

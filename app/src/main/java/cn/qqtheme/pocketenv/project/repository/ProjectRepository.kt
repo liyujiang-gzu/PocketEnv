@@ -18,6 +18,7 @@ import cn.qqtheme.pocketenv.api.GuestScriptApi
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.TemplateImport
 import cn.qqtheme.pocketenv.runtime.container.UbuntuProcess
+import cn.qqtheme.pocketenv.shared.model.DispatchWorktree
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
 import cn.qqtheme.pocketenv.shared.model.GitOpsDiff
@@ -135,6 +136,20 @@ open class ProjectRepository(
         dir: String,
         keyword: String,
     ): String = runScript(GitOpsTree.grepScript(dir, keyword), 30)
+
+    /** 项目本地分支列表（每行一个短名）。 */
+    open fun gitBranches(dir: String): String = runScript(DispatchWorktree.branchesScript(dir), 15)
+
+    /** 项目当前分支名。 */
+    open fun gitCurrentBranch(dir: String): String = runScript(DispatchWorktree.currentBranchScript(dir), 15)
+
+    /** 按基线分支创建派活 worktree；失败时脚本非零退出并抛出带输出信息的异常。 */
+    open fun createDispatchWorktree(
+        projectDir: String,
+        baseBranch: String,
+        branch: String,
+        worktreeDir: String,
+    ): String = runScript(DispatchWorktree.createScript(projectDir, baseBranch, branch, worktreeDir), 120)
 
     // ---------------- 动作 ----------------
 

@@ -32,6 +32,41 @@ enum class AgentLoadState { LOADING, DONE, FAILED }
 /** PADE 工作台底部标签：项目 / 派活 / 任务 / 我的。 */
 enum class ProjectTab { PROJECT, DISPATCH, TASKS, MINE }
 
+/** 任务分组：对齐 PADE 任务页原型的四组。 */
+enum class TaskGroup {
+    WAIT,
+    REVIEW,
+    RUN,
+    DONE,
+}
+
+/** 任务筛选：全部或按分组筛选。 */
+enum class TaskFilter {
+    ALL,
+    WAIT,
+    REVIEW,
+    RUN,
+    DONE,
+}
+
+/** 任务卡片与详情的数据快照（内存态，由派活状态机实时更新）。 */
+data class DispatchTask(
+    val id: String,
+    val title: String,
+    val task: String,
+    val projectName: String,
+    val agentId: String,
+    val agentName: String,
+    val workflow: String,
+    val branch: String,
+    val baseBranch: String,
+    val worktreeDir: String,
+    val group: TaskGroup,
+    val events: List<AgentTurnEvent> = emptyList(),
+    val error: String? = null,
+    val stopped: Boolean = false,
+)
+
 /**
  * 派活（ACP）状态：选中的项目与智能体、任务描述、当前回合的事件流。
  *
@@ -46,6 +81,18 @@ class DispatchUiState {
 
     /** 任务描述输入。 */
     var task by mutableStateOf("")
+
+    /** 项目本地分支基线列表；空表示未加载或项目不是 Git 仓库。 */
+    var branches by mutableStateOf<List<String>>(emptyList())
+
+    /** 当前选中的分支基线。 */
+    var baseBranch by mutableStateOf("")
+
+    /** 是否正在读取项目分支。 */
+    var branchesLoading by mutableStateOf(false)
+
+    /** 是否正在创建工作树（派活前置步骤）。 */
+    var preparing by mutableStateOf(false)
 
     /** 是否正在派活（会话运行中）。 */
     var running by mutableStateOf(false)
@@ -136,6 +183,15 @@ class ProjectUiState {
     /** 派活（ACP）状态。 */
     val dispatch = DispatchUiState()
 
+    /** 任务列表（新任务在前，供任务页分组与详情展示）。 */
+    var tasks by mutableStateOf<List<DispatchTask>>(emptyList())
+
+    /** 任务页当前筛选。 */
+    var taskFilter by mutableStateOf(TaskFilter.ALL)
+
+    /** 当前打开详情层的任务 id；null 表示未打开。 */
+    var selectedTaskId by mutableStateOf<String?>(null)
+
     /** 运行中的终端会话数（含普通终端与智能体会话）；0 表示无会话。 */
     var runningSessions by mutableStateOf(0)
     var agentError by mutableStateOf<String?>(null)
@@ -187,6 +243,9 @@ interface WorkbenchCallbacks {
     /** 派活：选择执行任务的智能体 id。 */
     fun onDispatchAgent(agentId: String)
 
+    /** 派活：选择分支基线。 */
+    fun onDispatchBaseBranch(branch: String)
+
     /** 派活：任务描述输入变化。 */
     fun onDispatchTaskChange(task: String)
 
@@ -195,6 +254,15 @@ interface WorkbenchCallbacks {
 
     /** 派活：停止当前会话。 */
     fun onDispatchStop()
+
+    /** 任务页：切换筛选。 */
+    fun onTaskFilter(filter: TaskFilter)
+
+    /** 任务页：打开任务详情层。 */
+    fun onTaskOpen(taskId: String)
+
+    /** 任务页：关闭任务详情层。 */
+    fun onTaskClose()
 
     fun onCloneProject()
 

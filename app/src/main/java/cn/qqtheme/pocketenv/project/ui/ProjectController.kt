@@ -33,6 +33,7 @@ import cn.qqtheme.pocketenv.runtime.container.ProotProcessStarter
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
 import cn.qqtheme.pocketenv.runtime.container.RootfsArchive
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.shared.model.DispatchWorktree
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.LaunchAction
@@ -49,10 +50,15 @@ import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.state.LocalArchiveInfo
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.function.Consumer
 
 /**
@@ -108,6 +114,15 @@ class ProjectController(
             scope = host.lifecycleScope,
             onStateChange = ::onDispatchStateChange,
         )
+
+    /** 当前派活任务 id：状态机回调据此更新任务列表。 */
+    private var dispatchTaskId: String? = null
+
+    /** 任务 id 序号：同一秒内多次派活也保持唯一。 */
+    private var dispatchTaskSeq = 0
+
+    /** 项目分支读取协程。 */
+    private var dispatchBranchesJob: Job? = null
 
     private var rootfsRef: Rootfs? = null
 
@@ -316,24 +331,80 @@ class ProjectController(
 
     override fun onSelectTab(tab: ProjectTab) {
         viewModel.ui.activeTab = tab
+        if (tab == ProjectTab.DISPATCH) ensureDispatchProject()
     }
 
     override fun onDispatchProject(projectName: String) {
         viewModel.ui.dispatch.projectName = projectName
+        val project = viewModel.ui.projects.firstOrNull { it.name() == projectName } ?: return
+        loadDispatchBranches(project)
     }
 
     override fun onDispatchAgent(agentId: String) {
         viewModel.ui.dispatch.agentId = agentId
     }
 
+    override fun onDispatchBaseBranch(branch: String) {
+        viewModel.ui.dispatch.baseBranch = branch
+    }
+
     override fun onDispatchTaskChange(task: String) {
         viewModel.ui.dispatch.task = task
     }
 
-    /** 派活：在项目目录内拉起所选智能体的 ACP 会话，把任务作为一次回合发送。 */
+    /** 进入派活页时确保选中项目并读取其分支基线。 */
+    private fun ensureDispatchProject() {
+        val ui = viewModel.ui
+        val dispatch = ui.dispatch
+        val project =
+            ui.projects.firstOrNull { it.name() == dispatch.projectName }
+                ?: ui.projects.firstOrNull()
+                ?: return
+        if (dispatch.projectName != project.name()) dispatch.projectName = project.name()
+        loadDispatchBranches(project)
+    }
+
+    /** 读取项目本地分支与当前分支，默认选中当前分支（失败则首个分支）。 */
+    private fun loadDispatchBranches(project: Projects.Project) {
+        dispatchBranchesJob?.cancel()
+        val dispatch = viewModel.ui.dispatch
+        dispatch.branchesLoading = true
+        val dir = projectDir(project)
+        dispatchBranchesJob =
+            host.lifecycleScope.launch {
+                try {
+                    val (branches, current) =
+                        withContext(Dispatchers.IO) {
+                            val list = DispatchWorktree.parseBranches(viewModel.repository.gitBranches(dir))
+                            val currentBranch =
+                                runCatching {
+                                    DispatchWorktree.parseCurrentBranch(viewModel.repository.gitCurrentBranch(dir))
+                                }.getOrNull()
+                            list to currentBranch
+                        }
+                    if (viewModel.ui.dispatch.projectName == project.name()) {
+                        dispatch.branches = branches
+                        dispatch.baseBranch =
+                            current?.takeIf { it in branches } ?: branches.firstOrNull().orEmpty()
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    if (viewModel.ui.dispatch.projectName == project.name()) {
+                        dispatch.branches = emptyList()
+                        dispatch.baseBranch = ""
+                    }
+                } finally {
+                    dispatch.branchesLoading = false
+                }
+            }
+    }
+
+    /** 派活：按基线分支创建 worktree 后，在 worktree 目录拉起所选智能体的 ACP 会话。 */
     override fun onDispatchStart() {
         val ui = viewModel.ui
         val dispatch = ui.dispatch
+        if (dispatch.preparing || dispatch.running) return
         val project = ui.projects.firstOrNull { it.name() == dispatch.projectName } ?: ui.projects.firstOrNull() ?: return
         val tool =
             ui.installedAgents.firstOrNull { it.id() == dispatch.agentId && it.acpLaunchCommand() != null }
@@ -342,18 +413,106 @@ class ProjectController(
         val command = tool.acpLaunchCommand() ?: return
         val task = dispatch.task.trim()
         if (task.isEmpty()) return
-        val dir = projectDir(project)
+        val baseBranch = dispatch.baseBranch.ifBlank { dispatch.branches.firstOrNull().orEmpty() }
+        if (baseBranch.isBlank()) {
+            SnackbarManager.error(activity.getString(R.string.pade_dispatch_no_branch))
+            return
+        }
+        val projectDir = projectDir(project)
+        val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+        val branch = DispatchWorktree.branchName(timestamp)
+        val worktreeDir = DispatchWorktree.worktreeDir(workspace, project.name(), branch)
+        val taskId = "task-" + timestamp + "-" + (++dispatchTaskSeq)
 
-        // 先停止现有会话（若有），再启动新会话
-        dispatchController.stop()
-        dispatchController.start(project, tool, command, task, dir)
+        // 先停止现有会话（若有），并把旧任务标记为已停止，再进入新任务准备
+        val previousId = dispatchTaskId
+        if (dispatchController.isActive()) {
+            dispatchController.stop()
+            if (previousId != null) {
+                ui.tasks =
+                    ui.tasks.map {
+                        if (it.id == previousId && it.group == TaskGroup.RUN) {
+                            it.copy(group = TaskGroup.DONE, stopped = true)
+                        } else {
+                            it
+                        }
+                    }
+            }
+        }
+        dispatchTaskId = null
+
+        dispatch.preparing = true
+        dispatch.error = null
+        host.lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    viewModel.repository.createDispatchWorktree(projectDir, baseBranch, branch, worktreeDir)
+                }
+                dispatch.preparing = false
+                ui.tasks =
+                    listOf(
+                        DispatchTask(
+                            id = taskId,
+                            title = DispatchWorktree.taskTitle(task),
+                            task = task,
+                            projectName = project.name(),
+                            agentId = tool.id(),
+                            agentName = tool.title(activity),
+                            workflow = activity.getString(R.string.pade_task_workflow_free),
+                            branch = branch,
+                            baseBranch = baseBranch,
+                            worktreeDir = worktreeDir,
+                            group = TaskGroup.RUN,
+                        ),
+                    ) + ui.tasks
+                dispatchTaskId = taskId
+                dispatch.task = ""
+                dispatchController.start(project, tool, command, task, worktreeDir)
+                ui.activeTab = ProjectTab.TASKS
+                ui.taskFilter = TaskFilter.RUN
+            } catch (error: Exception) {
+                dispatch.preparing = false
+                dispatch.error = error.message ?: error.toString()
+                SnackbarManager.error(
+                    activity.getString(
+                        R.string.pade_dispatch_worktree_failed,
+                        error.message ?: error.toString(),
+                    ),
+                )
+            }
+        }
     }
 
     override fun onDispatchStop() {
-        dispatchController.stop()
+        if (viewModel.ui.dispatch.preparing) return
+        val stopped = dispatchController.stop()
+        if (stopped) {
+            updateCurrentTask { it.copy(group = TaskGroup.DONE, stopped = true) }
+        }
     }
 
-    /** 派活状态机回调：将状态同步到 [DispatchUiState]。 */
+    override fun onTaskFilter(filter: TaskFilter) {
+        viewModel.ui.taskFilter = filter
+    }
+
+    override fun onTaskOpen(taskId: String) {
+        viewModel.ui.selectedTaskId = taskId
+    }
+
+    override fun onTaskClose() {
+        viewModel.ui.selectedTaskId = null
+    }
+
+    /** 更新当前派活任务快照；无任务（或已被清理）时忽略。 */
+    private fun updateCurrentTask(transform: (DispatchTask) -> DispatchTask) {
+        val id = dispatchTaskId ?: return
+        viewModel.ui.tasks =
+            viewModel.ui.tasks.map {
+                if (it.id == id) transform(it) else it
+            }
+    }
+
+    /** 派活状态机回调：将状态同步到 [DispatchUiState] 与当前任务快照。 */
     private fun onDispatchStateChange(state: DispatchState) {
         val dispatch = viewModel.ui.dispatch
         when (state) {
@@ -362,24 +521,30 @@ class ProjectController(
                 dispatch.error = null
             }
             is DispatchState.Spawning -> {
+                dispatch.preparing = false
                 dispatch.running = true
                 dispatch.error = null
                 dispatch.events = emptyList()
+                updateCurrentTask { it.copy(group = TaskGroup.RUN, events = emptyList(), error = null) }
             }
             is DispatchState.Running -> {
                 dispatch.running = true
                 dispatch.error = null
                 dispatch.events = state.events
+                updateCurrentTask { it.copy(group = TaskGroup.RUN, events = state.events, error = null) }
             }
             is DispatchState.Finished -> {
                 dispatch.running = false
                 dispatch.error = null
-                dispatch.events = state.events + state.finishedEvent
+                val events = state.events + state.finishedEvent
+                dispatch.events = events
+                updateCurrentTask { it.copy(group = TaskGroup.REVIEW, events = events, error = null) }
             }
             is DispatchState.Error -> {
                 dispatch.running = false
                 dispatch.error = state.message
                 dispatch.events = state.events
+                updateCurrentTask { it.copy(group = TaskGroup.WAIT, events = state.events, error = state.message) }
             }
         }
     }
