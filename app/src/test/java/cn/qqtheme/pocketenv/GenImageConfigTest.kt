@@ -34,6 +34,13 @@ class GenImageConfigTest {
     }
 
     @Test
+    fun `地址带版本段时原样保留`() {
+        assertEquals("https://api.example/v1", GenImageConfig("https://api.example/v1/", "k", "m").baseUrl())
+        assertEquals("https://api.example/v3", GenImageConfig("https://api.example/v3", "k", "m").baseUrl())
+        assertEquals("https://api.example/V3", GenImageConfig("https://api.example/V3/", "k", "m").baseUrl())
+    }
+
+    @Test
     fun `三项齐全才算完整`() {
         assertTrue(GenImageConfig("https://x", "k", "m").isComplete())
         assertFalse(GenImageConfig("", "k", "m").isComplete())

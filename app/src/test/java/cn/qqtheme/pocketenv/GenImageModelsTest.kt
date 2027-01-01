@@ -25,7 +25,9 @@ class GenImageModelsTest {
         val script = GenImageModels.listScript(" https://x/ ", "a'b\$c`d")
         assertTrue(script.contains("export GEN_IMAGE_BASE_URL='https://x/'"))
         assertTrue(script.contains("export GEN_IMAGE_API_KEY='a'\\''b\$c`d'"))
-        assertTrue(script.contains("/v1/models"))
+        assertTrue("未带版本段时追加 /v1", script.contains("base + '/v1'"))
+        assertTrue("已带版本段时原样使用", script.contains("[a-z0-9]*") && script.contains("/i.test(base) ? base : base + '/v1'"))
+        assertTrue(script.contains("api + '/models'"))
         assertTrue(script.contains("Authorization"))
         assertFalse(script.contains("GEN_IMAGE_MODEL="))
     }

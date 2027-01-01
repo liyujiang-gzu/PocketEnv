@@ -34,9 +34,10 @@ class GenImageModels private constructor() {
                 "export GEN_IMAGE_BASE_URL=" + GenImageConfig.shQuote(base) + "\n" +
                 "export GEN_IMAGE_API_KEY=" + GenImageConfig.shQuote(key) + "\n" +
                 "node --no-warnings - <<'__UBOX_GEN_IMAGE_MODELS__'\n" +
-                "const base = process.env.GEN_IMAGE_BASE_URL.replace(/\\/+\$/, '').replace(/\\/v1\$/, '');\n" +
+                "const base = process.env.GEN_IMAGE_BASE_URL.replace(/\\/+\$/, '');\n" +
+                "const api = /\\/v\\d+[a-z0-9]*\$/i.test(base) ? base : base + '/v1';\n" +
                 "const key = process.env.GEN_IMAGE_API_KEY;\n" +
-                "fetch(base + '/v1/models', { headers: { Authorization: 'Bearer ' + key } })\n" +
+                "fetch(api + '/models', { headers: { Authorization: 'Bearer ' + key } })\n" +
                 "  .then(async (res) => {\n" +
                 "    if (!res.ok) {\n" +
                 "      const body = (await res.text()).slice(0, 300);\n" +

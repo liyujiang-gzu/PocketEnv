@@ -15,6 +15,7 @@ package cn.qqtheme.pocketenv
 import com.sun.net.httpserver.HttpServer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assume
@@ -100,6 +101,23 @@ class GenImageServerTest {
     }
 
     @Test
+    fun `地址已带版本段时按填写版本请求`() {
+        val fake = startClient(baseSuffix = "/v3")
+        val output = File(workDir, "v3.png")
+        val response =
+            client!!.call(
+                generateRequest(
+                    id = 4,
+                    prompt = "a bird",
+                    output = output,
+                ),
+                id = 4,
+            )
+        assertTrue("应返回成功结果：$response", response.contains("\"structuredContent\""))
+        assertEquals(listOf("/v3/images/generations"), fake.paths)
+    }
+
+    @Test
     fun `显式传 stream 时请求体透传该字段`() {
         val fake = startClient()
         val output = File(workDir, "stream.png")
@@ -129,7 +147,7 @@ class GenImageServerTest {
         return """{"jsonrpc":"2.0","id":$id,"method":"tools/call","params":{"name":"generate_image","arguments":{"prompt":"$prompt","output_path":"${output.absolutePath}","model":"model-a"$streamField}}}"""
     }
 
-    private fun startClient(): FakeEndpoint {
+    private fun startClient(baseSuffix: String = ""): FakeEndpoint {
         Assume.assumeTrue("Node.js 不可用，跳过", commandAvailable("node"))
         val path = serverScript()
         Assume.assumeTrue("未找到服务脚本", path.isFile)
@@ -140,7 +158,7 @@ class GenImageServerTest {
                 workDir = workDir,
                 env =
                     mapOf(
-                        "GEN_IMAGE_BASE_URL" to fake.baseUrl,
+                        "GEN_IMAGE_BASE_URL" to fake.baseUrl + baseSuffix,
                         "GEN_IMAGE_API_KEY" to "test-key",
                         "GEN_IMAGE_MODEL" to "model-a",
                         "GEN_IMAGE_AUTO_FALLBACK" to "false",
@@ -163,20 +181,24 @@ class GenImageServerTest {
     /** 本地假 OpenAI Images 端点：记录请求体并返回固定图片。 */
     private class FakeEndpoint : AutoCloseable {
         val requests = CopyOnWriteArrayList<String>()
+        val paths = CopyOnWriteArrayList<String>()
         private val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
 
         val baseUrl: String get() = "http://127.0.0.1:${server.address.port}"
 
         init {
-            server.createContext("/v1/images/generations") { exchange ->
-                val body = exchange.requestBody.bufferedReader().use { it.readText() }
-                requests.add(body)
-                val base64 = Base64.getEncoder().encodeToString(FAKE_IMAGE)
-                val payload =
-                    """{"data":[{"b64_json":"$base64","mime_type":"image/png"}]}""".toByteArray()
-                exchange.responseHeaders.add("Content-Type", "application/json")
-                exchange.sendResponseHeaders(200, payload.size.toLong())
-                exchange.responseBody.use { it.write(payload) }
+            listOf("/v1/images/generations", "/v3/images/generations").forEach { path ->
+                server.createContext(path) { exchange ->
+                    paths.add(exchange.requestURI.path)
+                    val body = exchange.requestBody.bufferedReader().use { it.readText() }
+                    requests.add(body)
+                    val base64 = Base64.getEncoder().encodeToString(FAKE_IMAGE)
+                    val payload =
+                        """{"data":[{"b64_json":"$base64","mime_type":"image/png"}]}""".toByteArray()
+                    exchange.responseHeaders.add("Content-Type", "application/json")
+                    exchange.sendResponseHeaders(200, payload.size.toLong())
+                    exchange.responseBody.use { it.write(payload) }
+                }
             }
             server.start()
         }

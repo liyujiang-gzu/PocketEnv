@@ -26,7 +26,7 @@ class GenImageConfig(
     apiKey: String?,
     models: String?,
 ) {
-    /** 归一化输入：去首尾空白，并去掉服务地址末尾的斜杠（服务会自动拼 /v1）。 */
+    /** 归一化输入：去首尾空白与末尾斜杠；是否追加 /v1 由运行时按地址是否已带版本段决定。 */
     private val baseUrl: String = normalizeBaseUrl(baseUrl)
     private val apiKey: String = apiKey?.trim().orEmpty()
     private val models: String = models?.trim().orEmpty()
