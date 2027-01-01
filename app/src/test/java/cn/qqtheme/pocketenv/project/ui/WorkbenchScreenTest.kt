@@ -55,11 +55,11 @@ import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w411dp-h891dp")
-class ProjectHubScreenTest {
+class WorkbenchScreenTest {
     @get:Rule val compose = createComposeRule()
     private val context = RuntimeEnvironment.getApplication()
 
-    private class RecordingCallbacks : ProjectHubCallbacks {
+    private class RecordingCallbacks : WorkbenchCallbacks {
         var edited = false
         var selectedTab: ProjectTab? = null
         var cloned = false
@@ -268,11 +268,11 @@ class ProjectHubScreenTest {
 
     private fun render(
         state: ProjectUiState,
-        callbacks: ProjectHubCallbacks,
+        callbacks: WorkbenchCallbacks,
     ) {
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
-                ProjectHubScreen(state = state, callbacks = callbacks)
+                WorkbenchScreen(state = state, callbacks = callbacks)
             }
         }
     }
@@ -322,6 +322,23 @@ class ProjectHubScreenTest {
 
         dispatchTab.performClick()
         assertTrue(callbacks.selectedTab == ProjectTab.DISPATCH)
+    }
+
+    @Test
+    fun 底部标签切换时顶栏标题跟随为对应工作台() {
+        val state = ProjectUiState()
+        render(state, RecordingCallbacks())
+
+        compose.onNodeWithText(context.getString(R.string.project_title)).assertIsDisplayed()
+        listOf(
+            ProjectTab.DISPATCH to R.string.project_title_dispatch,
+            ProjectTab.TASKS to R.string.project_title_tasks,
+            ProjectTab.MINE to R.string.project_title_mine,
+            ProjectTab.PROJECT to R.string.project_title,
+        ).forEach { (tab, titleRes) ->
+            compose.runOnIdle { state.activeTab = tab }
+            compose.onNodeWithText(context.getString(titleRes)).assertIsDisplayed()
+        }
     }
 
     @Test

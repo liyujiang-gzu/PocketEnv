@@ -175,7 +175,7 @@ class ProjectUiState {
 }
 
 /** 项目台顶栏与列表的交互入口，由 Activity 实现。 */
-interface ProjectHubCallbacks {
+interface WorkbenchCallbacks {
     fun onEditWorkspace()
 
     /** 切换底部标签（项目/派活/任务/我的）。 */

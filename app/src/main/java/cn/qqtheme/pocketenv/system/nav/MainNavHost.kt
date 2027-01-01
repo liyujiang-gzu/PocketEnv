@@ -34,7 +34,7 @@ import cn.qqtheme.pocketenv.editor.ui.EditorScreen
 import cn.qqtheme.pocketenv.host.TerminalRoute
 import cn.qqtheme.pocketenv.onboarding.ui.InstallScreen
 import cn.qqtheme.pocketenv.project.ui.ProjectController
-import cn.qqtheme.pocketenv.project.ui.ProjectHubScreen
+import cn.qqtheme.pocketenv.project.ui.WorkbenchScreen
 import cn.qqtheme.pocketenv.settings.ui.LicenseSection
 import cn.qqtheme.pocketenv.settings.ui.SettingsController
 import cn.qqtheme.pocketenv.settings.ui.SettingsNavHost
@@ -125,7 +125,7 @@ fun MainNavHost(
                         // 从编辑器/设置返回时重新可见：静默重扫项目列表；抽屉仍打开则刷新 Git 分组
                         LaunchedEffect(Unit) { projectController.onVisible() }
                         if (projectController.hubVisible) {
-                            ProjectHubScreen(
+                            WorkbenchScreen(
                                 state = projectController.ui,
                                 callbacks = projectController,
                             )
