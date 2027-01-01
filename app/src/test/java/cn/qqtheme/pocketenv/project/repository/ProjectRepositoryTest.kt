@@ -81,16 +81,16 @@ class ProjectRepositoryTest {
         val pull = api.lastScript.orEmpty()
         assertTrue("应在目标仓库执行 git pull", pull.contains("/root/work/web") && pull.contains("git pull"))
         assertTrue("拉取应显示进度", pull.contains("--progress"))
-        assertEquals("拉取应给足网络耗时", 600_000L, api.lastTimeoutMs)
+        assertEquals("拉取应给足网络耗时", 300_000L, api.lastTimeoutMs)
 
         repository.gitPush("/root/work/web", onLine)
         val push = api.lastScript.orEmpty()
         assertTrue("应在目标仓库执行 git push", push.contains("/root/work/web") && push.contains("git push"))
         assertTrue("推送应显示进度", push.contains("--progress"))
-        assertEquals("推送需容纳 pre-push 钩子与慢网上传", 600_000L, api.lastTimeoutMs)
+        assertEquals("推送需容纳 pre-push 钩子与慢网上传", 300_000L, api.lastTimeoutMs)
 
         repository.gitPushToRemote("/root/work/web", "https://github.com/me/repo.git", onLine)
-        assertEquals("首次推送同样给足超时", 600_000L, api.lastTimeoutMs)
+        assertEquals("首次推送同样给足超时", 300_000L, api.lastTimeoutMs)
 
         repository.clone("/root/work", "https://github.com/me/repo.git", onLine)
         val clone = api.lastScript.orEmpty()
@@ -99,7 +99,7 @@ class ProjectRepositoryTest {
             clone.contains("/root/work") && clone.contains("git clone") && clone.contains("https://github.com/me/repo.git"),
         )
         assertTrue("克隆应显示进度", clone.contains("--progress"))
-        assertEquals("克隆应给足网络耗时", 600_000L, api.lastTimeoutMs)
+        assertEquals("克隆应给足网络耗时", 300_000L, api.lastTimeoutMs)
     }
 
     @Test
