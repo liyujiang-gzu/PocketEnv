@@ -16,7 +16,8 @@
     <string name="model_providers_intro">自动适配各种智能体：在一处完成供应商配置，所有已装智能体直接复用。</string>
     <string name="model_providers_pro_row">OpenAI 兼容端点</string>
     <string name="model_providers_pro_note">兼容 OpenAI API 格式的模型服务</string>
-    <string name="settings_skill_hint">技能包装到通用目录 ~/.agents/skills，全局工具装到系统 PATH，支持对应能力的智能体可直接使用</string>
+    <string name="settings_workflow_hint">分阶段、需中途决策：把多个步骤按确定性规则串起来，管「先做什么、后做什么、卡在哪停」</string>
+    <string name="settings_skill_hint">把某类任务的做法、步骤、判断口径、模板、脚本打包，管「按什么方法做」</string>
     <string name="settings_section_collapsed">已收起</string>
     <string name="settings_section_expanded">已展开</string>
     <string name="settings_search_label">搜索</string>
@@ -45,6 +46,7 @@
     <string name="settings_skill_copyright_summary">ccopyright-gen · 读取工程源码与配置生成 .docx（申请表填写参考、使用手册、程序鉴别材料、AIGC 报告）</string>
     <string name="settings_skill_uninstall_message">将删除该技能包装到 ~/.agents/skills 的目录或卸载其全局 npm 包，使用中的智能体将不再加载它们。</string>
     <string name="settings_section_mcp">连接器</string>
+    <string name="settings_mcp_hint">把外部程序或系统接进来，管「能不能拿到数据、能不能操作第三方」</string>
     <string name="settings_mcp_configuring">正在为所选编程智能体配置连接器…</string>
     <string name="settings_mcp_detecting">正在检测连接器在各智能体的注册情况…</string>
     <string name="settings_mcp_configured">连接器已配置到所选智能体</string>
