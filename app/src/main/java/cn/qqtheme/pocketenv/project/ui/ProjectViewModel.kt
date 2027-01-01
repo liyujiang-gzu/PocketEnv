@@ -540,6 +540,7 @@ class ProjectViewModel(
     ) {
         val items = ArrayList<DialogState.MenuItem>()
         val message: String
+        var openWithItems: List<DialogState.MenuItem> = emptyList()
         // 区分「检测中 / 检测失败 / 真未安装」，避免把未加载完或失败误报成「未安装」
         when (agentLoadState) {
             AgentLoadState.LOADING -> {
@@ -574,14 +575,18 @@ class ProjectViewModel(
                     } else {
                         items.add(DialogState.MenuItem(ProjectMenuKeys.GIT_INIT, app.getString(R.string.project_action_git_init)))
                     }
-                    for (agent in Toolbox.projectAgents(app.toolboxLanguage())) {
-                        if (!installedAgents.containsKey(agent.id())) continue
-                        items.add(
-                            DialogState.MenuItem(
-                                ProjectMenuKeys.agent(agent.id()),
-                                app.getString(R.string.project_open_with_format, agent.title(app)),
-                            ),
-                        )
+                    openWithItems =
+                        Toolbox
+                            .projectAgents(app.toolboxLanguage())
+                            .filter { installedAgents.containsKey(it.id()) }
+                            .map { agent ->
+                                DialogState.MenuItem(
+                                    ProjectMenuKeys.agent(agent.id()),
+                                    app.getString(R.string.project_open_with_format, agent.title(app)),
+                                )
+                            }
+                    if (openWithItems.isNotEmpty()) {
+                        items.add(DialogState.MenuItem(ProjectMenuKeys.OPEN_WITH, app.getString(R.string.project_open_with)))
                     }
                     items.add(DialogState.MenuItem(ProjectMenuKeys.EXPORT, app.getString(R.string.project_action_export)))
                     items.add(DialogState.MenuItem(ProjectMenuKeys.RENAME, app.getString(R.string.project_action_rename_menu)))
@@ -590,7 +595,15 @@ class ProjectViewModel(
             }
         }
         projectMenuHandler = onAction
-        ui.projectMenu = ProjectContextMenu(project, items, ProjectMenuKeys.DELETE, message)
+        ui.projectMenu =
+            ProjectContextMenu(
+                project = project,
+                items = items,
+                dangerKey = ProjectMenuKeys.DELETE,
+                message = message,
+                submenuKey = ProjectMenuKeys.OPEN_WITH.takeIf { openWithItems.isNotEmpty() },
+                submenuItems = openWithItems,
+            )
     }
 
     /** 导出格式菜单：复用项目卡片菜单锚点，先选 tar.gz / zip，再由宿主执行打包。 */

@@ -32,6 +32,7 @@ import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
+import cn.qqtheme.pocketenv.shared.ui.title
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -456,19 +457,37 @@ class ProjectViewModelTest {
     }
 
     @Test
-    fun `openProjectMenu 过滤非项目启动器`() {
+    fun `openProjectMenu 已安装编程智能体收敛到打开方式二级菜单`() {
         viewModel.agentLoadState = AgentLoadState.DONE
         viewModel.installedAgents.clear()
         viewModel.installedAgents["open-code-review"] = Toolbox.require("open-code-review")
         viewModel.installedAgents["claude"] = Toolbox.require("claude")
         viewModel.workspace = "~/work"
         viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _ -> }
-        val keys =
-            viewModel.ui.projectMenu!!
-                .items
-                .map { it.key }
-        assertFalse("代码审查 CLI 不应出现在项目菜单", keys.contains("agent:open-code-review"))
-        assertTrue("编程智能体应正常出现", keys.contains("agent:claude"))
+        val menu = viewModel.ui.projectMenu!!
+        val keys = menu.items.map { it.key }
+        assertTrue("主菜单应提供打开方式入口", keys.contains(ProjectMenuKeys.OPEN_WITH))
+        assertFalse("智能体条目应收敛进二级菜单", keys.any { it.startsWith(ProjectMenuKeys.AGENT_PREFIX) })
+        assertEquals(ProjectMenuKeys.OPEN_WITH, menu.submenuKey)
+        val submenuKeys = menu.submenuItems.map { it.key }
+        assertFalse("代码审查 CLI 不应出现在项目菜单", submenuKeys.contains(ProjectMenuKeys.agent("open-code-review")))
+        assertTrue("编程智能体应正常出现", submenuKeys.contains(ProjectMenuKeys.agent("claude")))
+        assertEquals(
+            app.getString(R.string.project_open_with_format, Toolbox.require("claude").title(app)),
+            menu.submenuItems.single { it.key == ProjectMenuKeys.agent("claude") }.label,
+        )
+    }
+
+    @Test
+    fun `openProjectMenu 无已安装智能体时不提供打开方式`() {
+        viewModel.agentLoadState = AgentLoadState.DONE
+        viewModel.installedAgents.clear()
+        viewModel.workspace = "~/work"
+        viewModel.openProjectMenu(Projects.Project("web", "Vite · Node.js · Git 仓库")) { _, _ -> }
+        val menu = viewModel.ui.projectMenu!!
+        assertFalse(menu.items.any { it.key == ProjectMenuKeys.OPEN_WITH })
+        assertNull(menu.submenuKey)
+        assertTrue(menu.submenuItems.isEmpty())
     }
 
     @Test

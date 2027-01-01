@@ -27,6 +27,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.ViewSidebar
 import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.filled.Folder
@@ -242,6 +244,7 @@ private fun ProjectContent(
             else ->
                 items(state.projects, key = { it.name() }) { project ->
                     val menu = state.projectMenu?.takeIf { it.project.name() == project.name() }
+                    var submenuOpen by remember(menu) { mutableStateOf(false) }
                     AnchoredDropdownMenu(
                         expanded = menu != null,
                         onDismissRequest = callbacks::onProjectMenuDismiss,
@@ -257,34 +260,65 @@ private fun ProjectContent(
                             )
                         },
                     ) {
-                        menu?.message?.let { message ->
-                            Text(
-                                text = message,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        if (menu != null && submenuOpen && menu.submenuKey != null && menu.submenuItems.isNotEmpty()) {
+                            // 二级菜单复用同一弹层：嵌套 Popup 会被外层当成点击外部而关闭
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.action_back)) },
+                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
+                                onClick = { submenuOpen = false },
+                                modifier = Modifier.testTag(TestTags.projectMenuBack(menu.project.name())),
                             )
                             HorizontalDivider()
-                        }
-                        menu?.items?.forEachIndexed { index, item ->
-                            val danger = item.key == menu.dangerKey
-                            val warning = item.key in menu.warningKeys
-                            if (danger && index > 0) HorizontalDivider()
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        text = item.label,
-                                        color =
-                                            when {
-                                                danger -> MaterialTheme.colorScheme.error
-                                                warning -> LocalPocketWarning.current
-                                                else -> LocalContentColor.current
-                                            },
-                                    )
-                                },
-                                onClick = { callbacks.onProjectMenuAction(item.key) },
-                                modifier = Modifier.testTag(TestTags.projectMenuItem(menu.project.name(), item.key)),
-                            )
+                            menu.submenuItems.forEach { item ->
+                                DropdownMenuItem(
+                                    text = { Text(item.label) },
+                                    onClick = { callbacks.onProjectMenuAction(item.key) },
+                                    modifier = Modifier.testTag(TestTags.projectMenuItem(menu.project.name(), item.key)),
+                                )
+                            }
+                        } else {
+                            menu?.message?.let { message ->
+                                Text(
+                                    text = message,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                                )
+                                HorizontalDivider()
+                            }
+                            menu?.items?.forEachIndexed { index, item ->
+                                val danger = item.key == menu.dangerKey
+                                val warning = item.key in menu.warningKeys
+                                val hasSubmenu = item.key == menu.submenuKey && menu.submenuItems.isNotEmpty()
+                                if (danger && index > 0) HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = item.label,
+                                            color =
+                                                when {
+                                                    danger -> MaterialTheme.colorScheme.error
+                                                    warning -> LocalPocketWarning.current
+                                                    else -> LocalContentColor.current
+                                                },
+                                        )
+                                    },
+                                    trailingIcon =
+                                        if (hasSubmenu) {
+                                            { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null) }
+                                        } else {
+                                            null
+                                        },
+                                    onClick = {
+                                        if (hasSubmenu) {
+                                            submenuOpen = true
+                                        } else {
+                                            callbacks.onProjectMenuAction(item.key)
+                                        }
+                                    },
+                                    modifier = Modifier.testTag(TestTags.projectMenuItem(menu.project.name(), item.key)),
+                                )
+                            }
                         }
                     }
                 }

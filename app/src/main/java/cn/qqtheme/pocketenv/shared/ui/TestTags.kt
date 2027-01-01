@@ -142,6 +142,9 @@ object TestTags {
         key: String,
     ) = "project_menu_item_${project}_$key"
 
+    /** 项目上下文菜单二级页返回项：按项目名定位。 */
+    fun projectMenuBack(project: String) = "project_menu_back_$project"
+
     /** 新建项目模板菜单条目：key 为模板标识。 */
     fun newProjectItem(key: String) = "new_project_item_$key"
 

@@ -44,6 +44,7 @@ import cn.qqtheme.pocketenv.shared.ui.components.SessionItem
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -500,6 +501,50 @@ class ProjectHubScreenTest {
         compose.onNodeWithTag(TestTags.projectMenuItem("web", "delete")).assertIsDisplayed()
         compose.onNodeWithTag(TestTags.projectMenuItem("web", "run")).performClick()
         assertEquals("run", callbacks.menuAction)
+    }
+
+    @Test
+    fun 项目上下文菜单打开方式进入二级菜单并返回() {
+        val callbacks = RecordingCallbacks()
+        val project = Projects.Project("web", "Git 仓库 · Node.js")
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                loading = false
+                projects = listOf(project)
+                projectMenu =
+                    ProjectContextMenu(
+                        project = project,
+                        items =
+                            listOf(
+                                DialogState.MenuItem(ProjectMenuKeys.OPEN_WITH, "打开方式"),
+                                DialogState.MenuItem(ProjectMenuKeys.DELETE, "删除"),
+                            ),
+                        dangerKey = ProjectMenuKeys.DELETE,
+                        message = project.name(),
+                        submenuKey = ProjectMenuKeys.OPEN_WITH,
+                        submenuItems =
+                            listOf(
+                                DialogState.MenuItem(ProjectMenuKeys.agent("claude"), "使用 Claude 打开"),
+                                DialogState.MenuItem(ProjectMenuKeys.agent("codex"), "使用 Codex 打开"),
+                            ),
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", ProjectMenuKeys.OPEN_WITH)).assertIsDisplayed().performClick()
+        assertNull("进入二级菜单不应触发动作", callbacks.menuAction)
+        compose.onNodeWithTag(TestTags.projectMenuBack("web")).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", ProjectMenuKeys.agent("claude"))).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", ProjectMenuKeys.DELETE)).assertDoesNotExist()
+
+        compose.onNodeWithTag(TestTags.projectMenuBack("web")).performClick()
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", ProjectMenuKeys.OPEN_WITH)).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", ProjectMenuKeys.agent("claude"))).assertDoesNotExist()
+
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", ProjectMenuKeys.OPEN_WITH)).performClick()
+        compose.onNodeWithTag(TestTags.projectMenuItem("web", ProjectMenuKeys.agent("claude"))).performClick()
+        assertEquals(ProjectMenuKeys.agent("claude"), callbacks.menuAction)
     }
 
     @Test

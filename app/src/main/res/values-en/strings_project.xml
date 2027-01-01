@@ -71,6 +71,7 @@
     <string name="project_git_undo_title">Undo this commit?</string>
     <string name="project_git_undo_message">The branch moves back to before %1$s; its changes stay as uncommitted worktree changes.</string>
     <string name="project_git_undo_done">Commit undone</string>
+    <string name="project_open_with">Open with</string>
     <string name="project_open_with_format">Open with %1$s</string>
     <string name="project_action_delete">Delete project</string>
     <string name="project_action_delete_menu">Delete</string>
