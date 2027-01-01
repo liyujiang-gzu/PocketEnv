@@ -24,7 +24,7 @@ onMounted(() => {
       <div class="hero-copy">
         <p class="eyebrow" data-zh="专业版" data-en="Pro edition">专业版</p>
         <h1 data-html="1" data-zh="少折腾环境，多专注<em>开发</em>" data-en="Less time fighting environments, more on <em>development</em>">少折腾环境，多专注<em>开发</em></h1>
-        <p class="hero-lede" data-zh="社区版的全部能力，加上 人工审查台、GitHub 加速、LLM 统一配置、运维部署工具与底层运行时引擎切换。专业版同样免费，但不开源；没有广告，也没有内购。获取它只需为本项目做一点回馈，回馈后激活：把凭证发到作者邮箱即可获取专业版激活码。" data-en="Every community feature, plus the Manual review workbench, GitHub acceleration, unified LLM configuration, ops & deployment tools and runtime engine switching. Pro is also free, but not open source — no ads, no in-app purchases. Getting it only takes a little give-back to the project — give back to activate, then email the proof to the author for your Pro activation code.">社区版的全部能力，加上 人工审查台、GitHub 加速、LLM 统一配置、运维部署工具与底层运行时引擎切换。专业版同样免费，但不开源；没有广告，也没有内购。获取它只需为本项目做一点回馈，回馈后激活：把凭证发到作者邮箱即可获取专业版激活码。</p>
+        <p class="hero-lede" data-zh="社区版的全部能力，加上 人工审查台、GitHub 加速、LLM 统一配置、运维部署工具与高性能运行时。专业版同样免费，但不开源；没有广告，也没有内购。获取它只需为本项目做一点回馈，回馈后激活：把凭证发到作者邮箱即可获取专业版激活码。" data-en="Every community feature, plus the Manual review workbench, GitHub acceleration, unified LLM configuration, ops & deployment tools and a high-performance runtime. Pro is also free, but not open source — no ads, no in-app purchases. Getting it only takes a little give-back to the project — give back to activate, then email the proof to the author for your Pro activation code.">社区版的全部能力，加上 人工审查台、GitHub 加速、LLM 统一配置、运维部署工具与高性能运行时。专业版同样免费，但不开源；没有广告，也没有内购。获取它只需为本项目做一点回馈，回馈后激活：把凭证发到作者邮箱即可获取专业版激活码。</p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
             <span data-zh="Gitee 下载" data-en="Gitee release">Gitee 下载</span>
@@ -45,7 +45,7 @@ onMounted(() => {
       <div class="sec-head reveal">
         <p class="eyebrow" data-zh="社区版全部能力" data-en="Everything in community">社区版全部能力</p>
         <h2 data-zh="再加五项专业能力" data-en="Plus five Pro capabilities">再加五项专业能力</h2>
-        <p data-zh="专业版不是另一款应用：它就是 PocketEnv，只是多了五项让代码审查更稳健、国内下载更顺畅、模型配置更省心、运维部署更容易、底层运行时引擎切换更灵活的能力。" data-en="Pro is not another app — it is PocketEnv with five extra capabilities that make code review more robust, downloads in China smoother, LLM setup easier, ops deployment easier and runtime engine switching more flexible.">专业版不是另一款应用：它就是 PocketEnv，只是多了五项让代码审查更稳健、国内下载更顺畅、模型配置更省心、运维部署更容易、底层运行时引擎切换更灵活的能力。</p>
+        <p data-zh="专业版不是另一款应用：它就是 PocketEnv，只是多了五项让代码审查更稳健、国内下载更顺畅、模型配置更省心、运维部署更容易、高性能运行时更强劲的能力。" data-en="Pro is not another app — it is PocketEnv with five extra capabilities that make code review more robust, downloads in China smoother, LLM setup easier, ops deployment easier and a high-performance runtime more powerful.">专业版不是另一款应用：它就是 PocketEnv，只是多了五项让代码审查更稳健、国内下载更顺畅、模型配置更省心、运维部署更容易、高性能运行时更强劲的能力。</p>
       </div>
       <div class="pro-grid">
         <article class="pro-card reveal">
@@ -93,11 +93,11 @@ onMounted(() => {
         </article>
         <article class="pro-card reveal">
           <span class="pro-pill">PRO</span>
-          <h3 data-zh="底层运行时引擎切换" data-en="Runtime engine switching">底层运行时引擎切换</h3>
+          <h3 data-zh="高性能运行时" data-en="High-performance runtime">高性能运行时</h3>
           <p data-zh="随时关注上游新技术，免 root 运行完整 Ubuntu 的底层运行时引擎可切换为性能更强劲的。" data-en="Always tracking new upstream technology, the root-free engine behind a full Ubuntu can be switched to a more powerful one.">随时关注上游新技术，免 root 运行完整 Ubuntu 的底层运行时引擎可切换为性能更强劲的。</p>
           <ul class="pro-list">
-            <li data-zh="默认 tawcroot，可选对接外部 PRoot（用户自备），亦可切换 Cortex 等候选引擎" data-en="tawcroot by default, optional external PRoot (user-supplied), or switch to Cortex and other candidates">默认 tawcroot，可选对接外部 PRoot（用户自备），亦可切换 Cortex 等候选引擎</li>
-            <li data-zh="引擎按需下载，不随 APK 分发——APK 不含 GPL/专有原生库" data-en="engines download on demand, never bundled — the APK carries no GPL or proprietary native libraries">引擎按需下载，不随 APK 分发——APK 不含 GPL/专有原生库</li>
+            <li data-zh="默认 不用proot，支持 cortex / tawcroot 等性能更强的引擎" data-en="No PRoot by default; supports faster engines such as cortex / tawcroot">默认 不用proot，支持 cortex / tawcroot 等性能更强的引擎</li>
+            <li data-zh="proot 不随 APK 分发——APK 不含 GPL/专有原生库" data-en="PRoot is not bundled in the APK — the APK carries no GPL or proprietary native libraries">proot 不随 APK 分发——APK 不含 GPL/专有原生库</li>
             <li data-zh="后续会适配更多兼容性好、性能强劲的引擎" data-en="more engines with great compatibility and performance will be adapted over time">后续会适配更多兼容性好、性能强劲的引擎</li>
             <li data-zh="社区版固定 PRoot，专业版才可切换" data-en="community stays on PRoot; only Pro can switch">社区版固定 PRoot，专业版才可切换</li>
           </ul>
@@ -148,7 +148,7 @@ onMounted(() => {
             <td class="yes">✓</td>
           </tr>
           <tr>
-            <td data-zh="底层运行时引擎切换" data-en="Runtime engine switching">底层运行时引擎切换</td>
+            <td data-zh="高性能运行时" data-en="High-performance runtime">高性能运行时</td>
             <td class="no">—</td>
             <td class="yes">✓</td>
           </tr>
