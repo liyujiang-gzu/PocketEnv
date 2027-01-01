@@ -39,6 +39,9 @@ interface InstallFlowApi {
 
     fun onRetryInstall()
 
+    /** 首启快捷开始：用户点击“开始”后自动测速并开始下载 rootfs（本地归档优先，无需联网）。 */
+    fun onAutoStartInstall()
+
     fun onAptSourceSelected(mirrorId: String)
 
     fun onInstallTools()

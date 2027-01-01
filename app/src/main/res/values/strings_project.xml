@@ -219,6 +219,7 @@
     <string name="project_mirror_custom_sha_invalid">SHA-256 应为 64 位十六进制字符</string>
     <string name="project_mirror_custom_sha_warning">未填写 SHA-256：将跳过完整性校验，请仅使用你信任的下载地址。</string>
     <string name="project_rootfs_downloading">正在下载 Ubuntu rootfs…</string>
+    <string name="project_rootfs_downloading_from">正在从 %1$s 镜像下载 Ubuntu rootfs…</string>
     <string name="project_rootfs_size">已下载 %1$s / %2$s</string>
     <string name="project_rootfs_size_done">已下载 %1$s</string>
     <string name="project_rootfs_speed">%1$s/s</string>
@@ -274,6 +275,17 @@
     <string name="install_mirror_recommended">推荐</string>
     <string name="install_local_archive">本地归档（rootfs.tar.gz）</string>
     <string name="install_more_mirrors">更多镜像</string>
+    <string name="install_speed_testing">正在测速，自动选择最快的国内镜像…</string>
+    <string name="install_speed_test_testing">测速中…</string>
+    <string name="install_speed_test_waiting">等待中</string>
+    <string name="install_speed_test_done">%1$s/s</string>
+    <string name="install_speed_test_failed">超时不可用</string>
+    <string name="install_speed_test_choosing">已选择 %1$s，即将开始下载…</string>
+    <string name="install_manual_source_toggle">手动选择下载源</string>
+    <string name="install_manual_source_collapse">收起手动选择</string>
+    <string name="install_quick_start_title">一键准备 Ubuntu 环境</string>
+    <string name="install_quick_start_desc">点击开始后自动测试国内镜像速度，优先使用最快的镜像下载 Ubuntu rootfs，并显示下载进度。</string>
+    <string name="install_start_now">开始</string>
 
     <!-- 环境状态条 -->
     <string name="status_ubuntu_loading">Ubuntu 检测中</string>
