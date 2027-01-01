@@ -827,6 +827,24 @@
         "type": "gradle"
     },
     {
+        "name": "slf4j-api",
+        "version": "2.0.16",
+        "license": "MIT",
+        "homepage": "https://github.com/qos-ch/slf4j",
+        "sourceUrl": null,
+        "licenseFile": "licenses/MIT.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "slf4j-simple",
+        "version": "2.0.16",
+        "license": "MIT",
+        "homepage": "https://github.com/qos-ch/slf4j",
+        "sourceUrl": null,
+        "licenseFile": "licenses/MIT.txt",
+        "type": "gradle"
+    },
+    {
         "name": "sora-editor",
         "version": "0.24.7",
         "license": "LGPL-2.1",

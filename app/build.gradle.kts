@@ -318,6 +318,9 @@ dependencies {
     implementation(libs.androidx.core.splashscreen)
     // 协程 / 序列化：源码直接使用，显式声明避免依赖上游传递
     implementation(libs.acp.sdk)
+    // SLF4J：ACP SDK 经 kotlin-logging 在运行时依赖日志门面与绑定，仅测试依赖会导致派活时 NoClassDefFoundError
+    runtimeOnly(libs.slf4j.api)
+    runtimeOnly(libs.slf4j.simple)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.core)
     // 偏好持久化（阶段二：SharedPreferences 替换为 DataStore）
