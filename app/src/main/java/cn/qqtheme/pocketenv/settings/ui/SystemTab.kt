@@ -104,7 +104,7 @@ internal fun SystemTab(
         tag = "keep_awake",
         onClick = callbacks::onKeepAwakeToggle,
     )
-    // 底层引擎：Pro 占位卡，点击弹专业版引导（社区版单引擎 proot，文案预告 tawcroot）
+    // 底层引擎：Pro 占位卡，点击弹专业版引导（社区版单引擎 proot，文案预告其他引擎）
     ProEntryCard(
         feature = stringResource(R.string.settings_row_runtime_engine),
         subtitle = stringResource(R.string.settings_runtime_engine_desc),

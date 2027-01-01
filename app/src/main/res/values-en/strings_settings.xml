@@ -16,7 +16,7 @@
     <string name="model_providers_intro">Adapts to every agent automatically: configure providers in one place and every installed agent reuses them.</string>
     <string name="model_providers_pro_row">OpenAI-compatible endpoints</string>
     <string name="model_providers_pro_note">Model services compatible with the OpenAI API format</string>
-    <string name="settings_workflow_hint">Staged with in-flight decisions: chain multiple steps with deterministic rules — what runs first, what comes next, and where to stop</string>
+    <string name="settings_workflow_hint">Chain multiple steps with deterministic rules — what runs first, what comes next, and where to stop</string>
     <string name="settings_skill_hint">Package the approach, steps, judgment criteria, templates, and scripts for a task type — governing how the work is done</string>
     <string name="settings_section_collapsed">Collapsed</string>
     <string name="settings_section_expanded">Expanded</string>
@@ -195,7 +195,7 @@
     <string name="settings_keep_awake">Keep awake</string>
     <string name="settings_keep_awake_desc">Keep CPU and network awake after screen-off so terminal tasks and connections stay alive</string>
     <string name="settings_row_runtime_engine">Runtime engine</string>
-    <string name="settings_runtime_engine_desc">The underlying runtime engine is proot; switch to tawcroot for near-native performance</string>
+    <string name="settings_runtime_engine_desc">The underlying runtime engine is proot; switch to another engine for stronger performance</string>
     <string name="settings_section_data">Data management</string>
     <string name="settings_ubuntu_desc">When on, third-party apps can access Ubuntu files through a file manager for Ubuntu data sharing; turn off to hide</string>
     <string name="settings_notification_desc">Allow the app to show notifications in the system notification bar, including session status, SSH connections, download progress, and other important alerts; turn off to disable</string>
