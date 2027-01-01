@@ -226,9 +226,16 @@ internal fun AgenticTab(
                 Modifier.fillMaxWidth().padding(start = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if ((section.key == WORKFLOWS_SECTION_KEY || section.key == SKILLS_SECTION_KEY) && !searching) {
+                val hintRes =
+                    when (section.key) {
+                        WORKFLOWS_SECTION_KEY -> R.string.settings_workflow_hint
+                        SKILLS_SECTION_KEY -> R.string.settings_skill_hint
+                        Toolbox.MCP_SECTION.titleKey() -> R.string.settings_mcp_hint
+                        else -> null
+                    }
+                if (hintRes != null && !searching) {
                     Text(
-                        text = stringResource(R.string.settings_skill_hint),
+                        text = stringResource(hintRes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp),

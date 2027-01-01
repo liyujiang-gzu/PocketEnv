@@ -16,7 +16,8 @@
     <string name="model_providers_intro">Adapts to every agent automatically: configure providers in one place and every installed agent reuses them.</string>
     <string name="model_providers_pro_row">OpenAI-compatible endpoints</string>
     <string name="model_providers_pro_note">Model services compatible with the OpenAI API format</string>
-    <string name="settings_skill_hint">Skill packs install to ~/.agents/skills and global tools to the system PATH for supported agents</string>
+    <string name="settings_workflow_hint">Staged with in-flight decisions: chain multiple steps with deterministic rules — what runs first, what comes next, and where to stop</string>
+    <string name="settings_skill_hint">Package the approach, steps, judgment criteria, templates, and scripts for a task type — governing how the work is done</string>
     <string name="settings_section_collapsed">Collapsed</string>
     <string name="settings_section_expanded">Expanded</string>
     <string name="settings_search_label">Search</string>
@@ -45,6 +46,7 @@
     <string name="settings_skill_copyright_summary">ccopyright-gen · Reads project source and config to generate .docx (application form guide, user manual, program identification materials, AIGC report)</string>
     <string name="settings_skill_uninstall_message">Deletes the skill folders this pack installed under ~/.agents/skills or removes its global npm package; agents will stop loading them.</string>
     <string name="settings_section_mcp">MCP Server</string>
+    <string name="settings_mcp_hint">Connect external programs or systems — whether data can be fetched and third-party actions performed</string>
     <string name="settings_mcp_configuring">Configuring the connector for the selected coding agents…</string>
     <string name="settings_mcp_detecting">Checking how the connector is registered across agents…</string>
     <string name="settings_mcp_configured">Connector configured for the selected agents</string>
