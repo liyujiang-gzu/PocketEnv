@@ -69,7 +69,7 @@ class ProjectController(
     private val installFlow: InstallFlowApi,
     /** 进程启动器：用于派活时在 proot guest 内拉起 ACP 智能体。 */
     private val processStarter: ProcessStarter = ProotProcessStarter(host.context),
-) : ProjectHubCallbacks,
+) : WorkbenchCallbacks,
     InstallCallbacks {
     companion object {
         private const val TAG = "PocketEnv"

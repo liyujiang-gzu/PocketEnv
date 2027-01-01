@@ -90,9 +90,9 @@ import cn.qqtheme.pocketenv.shared.ui.title
 
 /** 项目台：环境状态条 + 工作区入口 + 项目卡片列表 + 顶栏菜单；弹窗统一由 [ProjectUiState.dialog] 驱动。 */
 @Composable
-fun ProjectHubScreen(
+fun WorkbenchScreen(
     state: ProjectUiState,
-    callbacks: ProjectHubCallbacks,
+    callbacks: WorkbenchCallbacks,
 ) {
     SideDrawerLayout(
         open = state.drawerOpen,
@@ -130,8 +130,15 @@ fun ProjectHubScreen(
             }
         },
     ) {
+        val titleRes =
+            when (state.activeTab) {
+                ProjectTab.PROJECT -> R.string.project_title
+                ProjectTab.DISPATCH -> R.string.project_title_dispatch
+                ProjectTab.TASKS -> R.string.project_title_tasks
+                ProjectTab.MINE -> R.string.project_title_mine
+            }
         PageScaffold(
-            title = stringResource(R.string.project_title),
+            title = stringResource(titleRes),
             navigationIcon = {
                 IconButton(
                     onClick = callbacks::onOpenDrawer,
@@ -144,14 +151,14 @@ fun ProjectHubScreen(
                     )
                 }
             },
-            actions = { HubOverflowMenu(callbacks) },
+            actions = { WorkbenchOverflowMenu(callbacks) },
             bottomBar = { PadeTabBar(state.activeTab, callbacks::onSelectTab) },
         ) { padding ->
             when (state.activeTab) {
-                ProjectTab.PROJECT -> ProjectContent(state, callbacks, padding)
-                ProjectTab.DISPATCH -> DispatchContent(state, callbacks)
-                ProjectTab.TASKS -> TasksPlaceholder()
-                ProjectTab.MINE -> MinePlaceholder(callbacks)
+                ProjectTab.PROJECT -> ProjectWorkbench(state, callbacks, padding)
+                ProjectTab.DISPATCH -> DispatchWorkbench(state, callbacks)
+                ProjectTab.TASKS -> TasksWorkbench()
+                ProjectTab.MINE -> MineWorkbench(callbacks)
             }
         }
     }
@@ -159,9 +166,9 @@ fun ProjectHubScreen(
 
 /** 项目 tab 内容：环境状态条 + 工作区 + 项目卡片列表（移除「启动 DSH」入口）。 */
 @Composable
-private fun ProjectContent(
+private fun ProjectWorkbench(
     state: ProjectUiState,
-    callbacks: ProjectHubCallbacks,
+    callbacks: WorkbenchCallbacks,
     padding: PaddingValues,
 ) {
     LazyColumn(
@@ -366,9 +373,9 @@ private fun PadeTabBar(
 
 /** 派活 tab：派给（项目）+ 智能体 + 任务描述 + 派活/停止 + 事件流（ACP 会话）。 */
 @Composable
-private fun DispatchContent(
+private fun DispatchWorkbench(
     state: ProjectUiState,
-    callbacks: ProjectHubCallbacks,
+    callbacks: WorkbenchCallbacks,
 ) {
     val dispatch = state.dispatch
     val acpAgents = state.installedAgents.filter { it.acpLaunchCommand() != null }
@@ -408,7 +415,7 @@ private fun DispatchForm(
     acpAgents: List<Toolbox.Tool>,
     selectedProject: String,
     selectedAgentId: String,
-    callbacks: ProjectHubCallbacks,
+    callbacks: WorkbenchCallbacks,
 ) {
     DispatchProjectPicker(state, selectedProject, callbacks)
     DispatchAgentPicker(acpAgents, selectedAgentId, callbacks)
@@ -428,7 +435,7 @@ private fun DispatchForm(
 private fun DispatchActionBar(
     dispatch: DispatchUiState,
     canStart: Boolean,
-    callbacks: ProjectHubCallbacks,
+    callbacks: WorkbenchCallbacks,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button(
@@ -482,7 +489,7 @@ private fun DispatchEventList(dispatch: DispatchUiState) {
 private fun DispatchProjectPicker(
     state: ProjectUiState,
     selected: String,
-    callbacks: ProjectHubCallbacks,
+    callbacks: WorkbenchCallbacks,
 ) {
     var expanded by remember { mutableStateOf(false) }
     AnchoredDropdownMenu(
@@ -520,7 +527,7 @@ private fun DispatchProjectPicker(
 private fun DispatchAgentPicker(
     agents: List<Toolbox.Tool>,
     selectedId: String,
-    callbacks: ProjectHubCallbacks,
+    callbacks: WorkbenchCallbacks,
 ) {
     var expanded by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -576,7 +583,7 @@ private fun DispatchEventRow(event: AgentTurnEvent) {
 
 /** 任务 tab 占位工作台：过滤条 + 待审查/进行中/已完成占位卡片。 */
 @Composable
-private fun TasksPlaceholder() {
+private fun TasksWorkbench() {
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -599,7 +606,7 @@ private fun TasksPlaceholder() {
 
 /** 我的 tab 占位工作台：智能体 / 代码库 / 设置等入口占位。 */
 @Composable
-private fun MinePlaceholder(callbacks: ProjectHubCallbacks) {
+private fun MineWorkbench(callbacks: WorkbenchCallbacks) {
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
@@ -621,7 +628,7 @@ private fun MinePlaceholder(callbacks: ProjectHubCallbacks) {
 }
 
 @Composable
-private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
+private fun WorkbenchOverflowMenu(callbacks: WorkbenchCallbacks) {
     var expanded by remember { mutableStateOf(false) }
     AnchoredDropdownMenu(
         expanded = expanded,
@@ -660,7 +667,7 @@ private fun HubOverflowMenu(callbacks: ProjectHubCallbacks) {
 @Composable
 private fun NewProjectMenuButton(
     menu: NewProjectMenu?,
-    callbacks: ProjectHubCallbacks,
+    callbacks: WorkbenchCallbacks,
 ) {
     AnchoredDropdownMenu(
         expanded = menu != null,
@@ -846,7 +853,7 @@ private fun NewVersionChip(
 }
 
 /** 预览用空实现：所有回调 no-op，避免 Activity 依赖。 */
-private object NoOpHubCallbacks : ProjectHubCallbacks {
+private object NoOpWorkbenchCallbacks : WorkbenchCallbacks {
     override fun onEditWorkspace() {}
 
     override fun onSelectTab(tab: ProjectTab) {}
@@ -928,9 +935,9 @@ private object NoOpHubCallbacks : ProjectHubCallbacks {
     override fun onDialogEvent(event: DialogEvent) {}
 }
 
-@Preview(name = "ProjectHub with projects")
+@Preview(name = "Workbench with projects")
 @Composable
-private fun ProjectHubPreview() {
+private fun WorkbenchPreview() {
     val state =
         ProjectUiState().apply {
             workspace = "~/work"
@@ -943,13 +950,13 @@ private fun ProjectHubPreview() {
                 )
         }
     PocketEnvTheme(useDynamicColor = false) {
-        ProjectHubScreen(state = state, callbacks = NoOpHubCallbacks)
+        WorkbenchScreen(state = state, callbacks = NoOpWorkbenchCallbacks)
     }
 }
 
-@Preview(name = "ProjectHub empty")
+@Preview(name = "Workbench empty")
 @Composable
-private fun ProjectHubEmptyPreview() {
+private fun WorkbenchEmptyPreview() {
     val state =
         ProjectUiState().apply {
             workspace = "~/work"
@@ -958,6 +965,6 @@ private fun ProjectHubEmptyPreview() {
             projects = emptyList()
         }
     PocketEnvTheme(useDynamicColor = false) {
-        ProjectHubScreen(state = state, callbacks = NoOpHubCallbacks)
+        WorkbenchScreen(state = state, callbacks = NoOpWorkbenchCallbacks)
     }
 }
