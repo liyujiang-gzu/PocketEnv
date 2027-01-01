@@ -12,18 +12,13 @@
     <string name="project_tab_dispatch">Dispatch</string>
     <string name="project_tab_tasks">Tasks</string>
     <string name="project_tab_mine">Mine</string>
-    <string name="pade_dispatch_title">Dispatch</string>
     <string name="pade_dispatch_hint">Tasks follow the flow: open worktree branch → isolated copy → agent works → produce diff\nReview code by default; ping you only when needed</string>
-    <string name="pade_dispatch_project_label">Assign to</string>
-    <string name="pade_dispatch_agent_label">Agent</string>
     <string name="pade_dispatch_task_label">Task description</string>
     <string name="pade_dispatch_task_hint">Describe what the agent should do…</string>
     <string name="pade_dispatch_start">Dispatch</string>
     <string name="pade_dispatch_stop">Stop</string>
-    <string name="pade_dispatch_events">Events</string>
     <string name="pade_dispatch_running">Dispatching…</string>
     <string name="pade_dispatch_preparing">Preparing worktree…</string>
-    <string name="pade_dispatch_error">Dispatch failed: %1$s</string>
     <string name="pade_dispatch_worktree_failed">Failed to create worktree: %1$s</string>
     <string name="pade_dispatch_no_branch">Select a branch baseline first (the project must be a Git repository)</string>
     <string name="pade_dispatch_no_projects">No projects yet; create or clone one on the Projects tab</string>
@@ -46,8 +41,6 @@
     <string name="pade_dispatch_task_missing">Missing: task description</string>
     <string name="pade_dispatch_task_not_set">Not set</string>
     <string name="pade_dispatch_summary_meta">%1$s @ %2$s · %3$s</string>
-    <string name="pade_tasks_title">Tasks</string>
-    <string name="pade_tasks_placeholder">Tasks workbench in progress: pending review / in progress / completed task cards appear here.</string>
     <string name="pade_task_filter_all">All</string>
     <string name="pade_task_filter_wait">Decide</string>
     <string name="pade_task_filter_review">Review</string>

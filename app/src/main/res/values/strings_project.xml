@@ -12,18 +12,13 @@
     <string name="project_tab_dispatch">派活</string>
     <string name="project_tab_tasks">任务</string>
     <string name="project_tab_mine">我的</string>
-    <string name="pade_dispatch_title">派活</string>
     <string name="pade_dispatch_hint">任务按约定流程执行：开工作树分支 → 隔离副本 → 智能体干活 → 产出 diff\n默认只审代码，需要你时才叫你</string>
-    <string name="pade_dispatch_project_label">派给</string>
-    <string name="pade_dispatch_agent_label">智能体</string>
     <string name="pade_dispatch_task_label">任务描述</string>
     <string name="pade_dispatch_task_hint">描述要智能体完成的任务…</string>
     <string name="pade_dispatch_start">派活</string>
     <string name="pade_dispatch_stop">停止</string>
-    <string name="pade_dispatch_events">事件流</string>
     <string name="pade_dispatch_running">派活中…</string>
     <string name="pade_dispatch_preparing">正在准备工作树…</string>
-    <string name="pade_dispatch_error">派活失败：%1$s</string>
     <string name="pade_dispatch_worktree_failed">创建工作树失败：%1$s</string>
     <string name="pade_dispatch_no_branch">请先选择分支基线（项目需为 Git 仓库）</string>
     <string name="pade_dispatch_no_projects">还没有项目，请先在项目页新建或克隆</string>
@@ -46,8 +41,6 @@
     <string name="pade_dispatch_task_missing">还缺：任务描述</string>
     <string name="pade_dispatch_task_not_set">未填写</string>
     <string name="pade_dispatch_summary_meta">%1$s @ %2$s · %3$s</string>
-    <string name="pade_tasks_title">任务</string>
-    <string name="pade_tasks_placeholder">任务工作台开发中：这里会展示待审查 / 进行中 / 已完成的任务卡片。</string>
     <string name="pade_task_filter_all">全部</string>
     <string name="pade_task_filter_wait">待拍板</string>
     <string name="pade_task_filter_review">待审查</string>
