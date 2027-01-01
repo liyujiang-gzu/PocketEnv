@@ -306,14 +306,16 @@ private fun GitFileMenu(
                 actions.discard(path, kind, current.originPath)
             }
         }
-        // 所有条目（含未跟踪、忽略与目录）都支持重命名/删除
+        // 所有条目（含未跟踪、忽略与目录）都支持重命名；已是删除状态的文件不再提供删除
         GitMenuItem("rename", path, R.string.terminal_git_rename, busy) {
             onAction()
             actions.rename(path)
         }
-        GitMenuItem("delete", path, R.string.terminal_git_delete, busy, danger = true) {
-            onAction()
-            actions.delete(path)
+        if (current?.marker != 'D') {
+            GitMenuItem("delete", path, R.string.terminal_git_delete, busy, danger = true) {
+                onAction()
+                actions.delete(path)
+            }
         }
     }
 }
