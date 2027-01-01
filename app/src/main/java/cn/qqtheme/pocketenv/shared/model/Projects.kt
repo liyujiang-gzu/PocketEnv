@@ -892,7 +892,7 @@ class Projects private constructor() {
         fun debugBuildScript(dir: String): String =
             gradleApkBuildScript(
                 dir = dir,
-                task = "./gradlew assembleDebug --info",
+                task = "./gradlew assembleDebug --info --configuration-cache",
                 apkFind = "find . -path '*/build/outputs/apk/debug/*.apk' | head -1",
                 apkMissing = "构建失败：gradle 成功但未找到 debug APK",
             )
@@ -983,7 +983,7 @@ class Projects private constructor() {
         fun releaseBuildScript(dir: String): String =
             gradleApkBuildScript(
                 dir = dir,
-                task = "./gradlew clean assembleRelease --info",
+                task = "./gradlew clean assembleRelease --info --configuration-cache",
                 apkFind = "find . -path '*/build/outputs/apk/release/*.apk' ! -name '*-unsigned.apk' | head -1",
                 apkMissing = "构建失败：gradle 成功但未找到 release APK",
                 preflight =
