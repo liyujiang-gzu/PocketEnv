@@ -13,6 +13,10 @@
 package cn.qqtheme.pocketenv.shared.ui.components
 
 import androidx.activity.ComponentActivity
+import androidx.activity.ComponentDialog
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -20,15 +24,18 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.theme.PocketEnvTheme
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowDialog
 
 /** 输出弹窗（命令日志与 git diff 共用）为半屏底部形态：无关闭按钮，busy 禁关、停止入口保留。 */
 @RunWith(RobolectricTestRunner::class)
@@ -100,5 +107,33 @@ class DialogOutputSheetTest {
         }
         compose.waitForIdle()
         compose.onNodeWithTag(TestTags.DIALOG_STOP).assertIsDisplayed()
+    }
+
+    @Test
+    fun `输出弹窗执行结束后返回键可关闭`() {
+        var dismissed = false
+        var busy by mutableStateOf(true)
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.Output("任务标题", "输出中…", true, busy = busy, stoppable = true),
+                    onEvent = { if (it == DialogEvent.Dismiss) dismissed = true },
+                )
+            }
+        }
+
+        compose.onNodeWithTag(TestTags.DIALOG_STOP).assertIsDisplayed()
+        // busy 期间返回键不得关闭
+        compose.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertFalse("busy 时返回键不应关闭弹窗", dismissed)
+        compose.onNodeWithTag(TestTags.BOTTOM_SHEET_CONTENT).assertIsDisplayed()
+
+        // 执行结束：返回键恢复可关闭
+        compose.runOnIdle { busy = false }
+        compose.waitForIdle()
+        compose.runOnUiThread { (ShadowDialog.getLatestDialog() as ComponentDialog).onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        assertTrue("执行结束后返回键应关闭弹窗", dismissed)
     }
 }
