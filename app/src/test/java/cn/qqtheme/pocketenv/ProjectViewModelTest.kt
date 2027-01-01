@@ -12,6 +12,7 @@
  */
 package cn.qqtheme.pocketenv
 
+import android.os.Looper
 import cn.qqtheme.pocketenv.project.ui.AgentLoadState
 import cn.qqtheme.pocketenv.project.ui.ProjectMenuKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
@@ -27,6 +28,7 @@ import cn.qqtheme.pocketenv.project.ui.showNewProjectMenu
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.UpdateMeta
+import cn.qqtheme.pocketenv.shared.state.ConsentSection
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
@@ -43,6 +45,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -538,7 +541,29 @@ class ProjectViewModelTest {
     }
 
     @Test
+    fun `checkUpdateOnStartup 未同意隐私政策时不发起请求`() {
+        runBlocking { ConsentSection.setConsentGranted(app, false) }
+        var fetches = 0
+        fakeUpdateRepo("{}") { fetches++ }
+        viewModel.checkUpdateOnStartup()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("同意前不得出站请求", 0, fetches)
+    }
+
+    @Test
+    fun `同意隐私政策后补做启动更新检查`() {
+        runBlocking { ConsentSection.setConsentGranted(app, false) }
+        var fetches = 0
+        fakeUpdateRepo("{}") { fetches++ }
+        viewModel.showConsent(hub = true, Runnable {})
+        viewModel.onDialogEvent(DialogEvent.ConsentConfirmed(listOf("privacy", "agreement")))
+        await { fetches == 1 }
+        assertFalse(ConsentSection.needsConsent())
+    }
+
+    @Test
     fun `checkUpdateOnStartup 远端更高时置 newVersion`() {
+        runBlocking { ConsentSection.setConsentGranted(app, true) }
         fakeUpdateRepo("""{"versionCode":${BuildConfig.VERSION_CODE + 1},"versionName":"9.9.9","releaseNotes":"说明","releaseUrlGitee":"https://gitee.com/x/releases","releaseUrlGitHub":"https://github.com/x/releases"}""")
         viewModel.checkUpdateOnStartup()
         await { viewModel.ui.newVersion != null }
@@ -547,6 +572,7 @@ class ProjectViewModelTest {
 
     @Test
     fun `checkUpdateOnStartup 远端不高于本地时 newVersion 保持空`() {
+        runBlocking { ConsentSection.setConsentGranted(app, true) }
         var fetched = false
         fakeUpdateRepo(
             """{"versionCode":${BuildConfig.VERSION_CODE},"versionName":"9.9.9"}""",
@@ -558,6 +584,7 @@ class ProjectViewModelTest {
 
     @Test
     fun `checkUpdateOnStartup 拉取失败时静默不置 newVersion`() {
+        runBlocking { ConsentSection.setConsentGranted(app, true) }
         var attempts = 0
         viewModel.repository =
             FakeProjectRepository(app).apply {
@@ -574,6 +601,7 @@ class ProjectViewModelTest {
 
     @Test
     fun `checkUpdateOnStartup 每次启动只查一次`() {
+        runBlocking { ConsentSection.setConsentGranted(app, true) }
         var fetches = 0
         fakeUpdateRepo("{}") { fetches++ }
         viewModel.checkUpdateOnStartup()

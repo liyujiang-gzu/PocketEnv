@@ -19,6 +19,7 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.BuildConfig
+import cn.qqtheme.pocketenv.PocketEnvApp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppRestart
@@ -72,7 +73,7 @@ class ProjectViewModel(
      * guest 数据源。可替换以便测试注入 fake（[ProjectRepository] 方法均为 open 便于覆写）。
      */
     @JvmField
-    var repository: ProjectRepository = ProjectRepository(application)
+    var repository: ProjectRepository = ProjectRepository((application as PocketEnvApp).runtimeProvider())
     internal val app = getApplication<Application>()
 
     /** 应用可写目录与公共 Download 的桥；测试可替换以注入 fake。 */
@@ -219,9 +220,11 @@ class ProjectViewModel(
      * 由项目控制器根入口（onCreate，覆盖项目台与终端恢复两条首帧路径，不绑定具体页面）触发，
      * 经 [ProjectRepository.fetchUpdateMetaText] 拉 Gitee 版本元数据，
      * 远端 [UpdateMeta.isNewer] 时置 [ProjectUiState.newVersion] 以展示「发现新版本」徽标。
+     * 未同意隐私政策时不发起请求（不占用 [updateChecked]，同意后由同意回调再次触发）。
      * 拉取/解析失败静默吞掉（启动检查不阻塞、不报错）。
      */
     fun checkUpdateOnStartup() {
+        if (!ConsentSection.consentGranted()) return
         if (!updateChecked.compareAndSet(false, true)) return
         viewModelScope.launch {
             val json =
@@ -299,7 +302,11 @@ class ProjectViewModel(
         dialogHandler = { event ->
             when (event) {
                 is DialogEvent.ConsentConfirmed -> {
-                    viewModelScope.launch { ConsentSection.setConsentGranted(app, true) }
+                    viewModelScope.launch {
+                        ConsentSection.setConsentGranted(app, true)
+                        // 同意后补做启动更新检查（此前因未同意被门控跳过）
+                        checkUpdateOnStartup()
+                    }
                     close()
                 }
 
