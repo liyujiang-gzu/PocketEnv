@@ -1,19 +1,6 @@
 /*
  * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
  * PocketEnv is licensed under Mulan PSL v2.
- * You can use this software according to the terms and conditions of the
- * Mulan PSL v2.
- * You may obtain a copy of Mulan PSL v2 at:
- *          http://license.coscl.org.cn/MulanPSL2
- * THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY
- * KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
- * NON-INFRINGEMENT, MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
- * See the Mulan PSL v2 for more details.
- */
-
-/*
- * Copyright (c) 2026 gzu-liyujiang (1032694760@qq.com)
- * PocketEnv is licensed under Mulan PSL v2.
  * You can use this software according to the terms and conditions of the Mulan
  * PSL v2.
  * You may obtain a copy of Mulan PSL v2 at:
@@ -52,14 +39,20 @@ const licenseHeaderPlugin = {
         return {
           Program(node) {
             const text = context.sourceCode.getText()
-            if (text.includes(HEADER)) return
+            // shebang 必须位于文件最开头，版权头需紧跟其后
+            const shebang = text.match(/^#![^\n]*\n/)
+            const offset = shebang ? shebang[0].length : 0
+            if (text.startsWith(HEADER, offset)) return
             context.report({
               node,
               message: '缺少 Mulan PSL v2 版权头（运行 npm run lint:fix 自动补齐）',
               fix(fixer) {
-                // shebang 必须位于文件最开头，版权头插在其后
-                const shebang = text.match(/^#![^\n]*\n/)
-                const offset = shebang ? shebang[0].length : 0
+                // 顶部已有旧版版权头时替换，避免模板更新后叠加重复头
+                const rest = text.slice(offset)
+                const existing = rest.match(/^\/\*[\s\S]*?\*\/\n*/)
+                if (existing && existing[0].includes('PocketEnv is licensed under Mulan PSL v2')) {
+                  return fixer.replaceTextRange([offset, offset + existing[0].length], HEADER + '\n\n')
+                }
                 return fixer.insertTextBeforeRange([offset, offset], HEADER + '\n\n')
               },
             })
