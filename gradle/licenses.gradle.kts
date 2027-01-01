@@ -115,6 +115,11 @@ afterEvaluate {
             "name" to null, "license" to "Apache-2.0",
             "homepage" to "https://github.com/oshai/kotlin-logging", "licenseFile" to "licenses/Apache-2.0.txt", "type" to null,
         ),
+        // SLF4J（qos-ch），MIT；ACP SDK 运行时日志门面与简单绑定
+        "org.slf4j" to mapOf(
+            "name" to null, "license" to "MIT",
+            "homepage" to "https://github.com/qos-ch/slf4j", "licenseFile" to "licenses/MIT.txt", "type" to null,
+        ),
         // re2j（regex-lib-re2j 的纯 Java 正则实现），BSD-3-Clause（Go License）
         "com.google.re2j" to mapOf(
             "name" to null, "license" to "BSD-3-Clause",

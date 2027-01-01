@@ -1,6 +1,6 @@
 # 第三方组件与开源许可清单
 
-自动生成，共 **115** 个组件。重新生成：`./gradlew generateLicenseReport`
+自动生成，共 **117** 个组件。重新生成：`./gradlew generateLicenseReport`
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
@@ -96,6 +96,8 @@
 | savedstate-android | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | savedstate-compose-android | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | savedstate-ktx | 1.4.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| slf4j-api | 2.0.16 | MIT | gradle | https://github.com/qos-ch/slf4j |
+| slf4j-simple | 2.0.16 | MIT | gradle | https://github.com/qos-ch/slf4j |
 | sora-editor | 0.24.7 | LGPL-2.1 | gradle | https://github.com/Rosemoe/sora-editor |
 | sora-editor language-monarch | 0.24.7 | LGPL-2.1 | gradle | https://github.com/Rosemoe/sora-editor |
 | startup-runtime | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
