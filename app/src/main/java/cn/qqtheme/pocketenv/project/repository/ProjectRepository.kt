@@ -31,6 +31,9 @@ import cn.qqtheme.pocketenv.shared.model.statusCheck
 import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import java.util.function.Consumer
 
+/** 网络类 Git 操作超时：推送可能触发耗时约 1 分钟的 pre-push 钩子（如 lintDebug），另含慢网上传。 */
+private const val GIT_NETWORK_TIMEOUT_SECONDS = 600
+
 /**
  * 项目台数据源：封装对 guest（UbuntuProcess 脚本）的访问与项目动作脚本。
  *
@@ -139,7 +142,7 @@ open class ProjectRepository(
     override fun gitPull(
         dir: String,
         onLine: Consumer<String>?,
-    ): String = runScript("cd " + Shell.quote(dir) + " && git pull --progress", 120, onLine)
+    ): String = runScript("cd " + Shell.quote(dir) + " && git pull --progress", GIT_NETWORK_TIMEOUT_SECONDS, onLine)
 
     /** 查询 origin 远端地址；未配置时为空串。 */
     override fun gitRemoteUrl(dir: String): String = runScript(GitOpsStatus.remoteUrlScript(dir), 30)
@@ -149,13 +152,13 @@ open class ProjectRepository(
         dir: String,
         url: String,
         onLine: Consumer<String>?,
-    ): String = runScript(GitOpsStatus.remoteAddPushScript(dir, url), 120, onLine)
+    ): String = runScript(GitOpsStatus.remoteAddPushScript(dir, url), GIT_NETWORK_TIMEOUT_SECONDS, onLine)
 
     /** 推送本地提交到远端。 */
     override fun gitPush(
         dir: String,
         onLine: Consumer<String>?,
-    ): String = runScript("cd " + Shell.quote(dir) + " && git push --progress", 120, onLine)
+    ): String = runScript("cd " + Shell.quote(dir) + " && git push --progress", GIT_NETWORK_TIMEOUT_SECONDS, onLine)
 
     /** 暂存单个文件。 */
     override fun stage(
@@ -224,7 +227,7 @@ open class ProjectRepository(
         dir: String,
         url: String,
         onLine: Consumer<String>?,
-    ): String = runScript("cd " + Shell.quote(dir) + " && git clone --progress " + Shell.quote(url), 120, onLine)
+    ): String = runScript("cd " + Shell.quote(dir) + " && git clone --progress " + Shell.quote(url), GIT_NETWORK_TIMEOUT_SECONDS, onLine)
 
     /** 删除项目目录。 */
     open fun deleteProject(
