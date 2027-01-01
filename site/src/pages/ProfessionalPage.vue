@@ -24,7 +24,7 @@ onMounted(() => {
       <div class="hero-copy">
         <p class="eyebrow" data-zh="专业版" data-en="Pro edition">专业版</p>
         <h1 data-html="1" data-zh="少折腾环境，多专注<em>开发</em>" data-en="Less time fighting environments, more on <em>development</em>">少折腾环境，多专注<em>开发</em></h1>
-        <p class="hero-lede" data-zh="社区版的全部能力，加上 人工审查台、GitHub 加速、LLM 统一配置、运维部署工具与高性能运行时。专业版同样免费，但不开源；没有广告，也没有内购。获取它只需为本项目做一点回馈，回馈后激活：把凭证发到作者邮箱即可获取专业版激活码。" data-en="Every community feature, plus the Manual review workbench, GitHub acceleration, unified LLM configuration, ops & deployment tools and a high-performance runtime. Pro is also free, but not open source — no ads, no in-app purchases. Getting it only takes a little give-back to the project — give back to activate, then email the proof to the author for your Pro activation code.">社区版的全部能力，加上 人工审查台、GitHub 加速、LLM 统一配置、运维部署工具与高性能运行时。专业版同样免费，但不开源；没有广告，也没有内购。获取它只需为本项目做一点回馈，回馈后激活：把凭证发到作者邮箱即可获取专业版激活码。</p>
+        <p class="hero-lede" data-zh="社区版的全部能力，加上 人工审查台、GitHub 加速、LLM 统一配置、运维部署工具与高性能底层运行时。专业版同样免费，但不开源；没有广告，也没有内购。获取它只需为本项目做一点回馈，回馈后激活：把凭证发到作者邮箱即可获取专业版激活码。" data-en="Every community feature, plus the Manual review workbench, GitHub acceleration, unified LLM configuration, ops & deployment tools and high-performance runtime. Pro is also free, but not open source — no ads, no in-app purchases. Getting it only takes a little give-back to the project — give back to activate, then email the proof to the author for your Pro activation code.">社区版的全部能力，加上 人工审查台、GitHub 加速、LLM 统一配置、运维部署工具与高性能底层运行时。专业版同样免费，但不开源；没有广告，也没有内购。获取它只需为本项目做一点回馈，回馈后激活：把凭证发到作者邮箱即可获取专业版激活码。</p>
         <div class="hero-cta">
           <a class="btn btn-primary" href="https://gitee.com/li_yu_jiang/PocketEnv/releases" target="_blank" rel="noopener">
             <span data-zh="Gitee 下载" data-en="Gitee release">Gitee 下载</span>
@@ -33,7 +33,7 @@ onMounted(() => {
             <span data-zh="GitHub 下载" data-en="GitHub release">GitHub 下载</span>
           </a>
           <a class="btn btn-ghost" href="#activate" data-zh="获取激活码" data-en="Get activation code">获取激活码</a>
-          <p class="dl-note" data-zh="在 Releases 页面选择文件名带 -pro.apk 的安装包；与社区版同签名，可直接覆盖安装，环境与数据保留。安装后在设置页输入激活码即可开启 Pro 能力。" data-en="On the Releases page, pick the APK whose name ends with -pro.apk. It shares the community build's signature, so it installs over it and keeps your environment and data. Then enter your activation code in settings to enable Pro features.">在 Releases 页面选择文件名带 -pro.apk 的安装包；与社区版同签名，可直接覆盖安装，环境与数据保留。安装后在设置页输入激活码即可开启 Pro 能力。</p>
+          <p class="dl-note" data-zh="在 Releases 页面选择文件名带 -pro.apk 的安装包；与社区版同签名，可直接覆盖安装，环境与数据保留。安装后在设置页输入激活码即可开启 Pro 能力。" data-en="On the Releases page, pick the APK whose name ends with -pro.apk. It shares the community build's signature, so it installs over it and keeps your environment and data. Then enter your activation code in settings to enable Pro features.">在 Releases 页面选择文件名带 -pro.apk 的安装包；与社区版同签名，可直接覆盖安装，环境与数据保留。安装后在设置页输入激活码即可开启专业能力。</p>
         </div>
       </div>
     </div>
@@ -85,21 +85,21 @@ onMounted(() => {
           <h3 data-zh="运维部署工具" data-en="Ops &amp; deployment tools">运维部署工具</h3>
           <p data-zh="把常用运维工具集中到环境页：DNS 与本地证书、自动化部署与配置管理、CI 运行器等，按需安装集成使用。" data-en="Bring common ops tools into one place: DNS and local certificates, automated deployment and config management, CI runners and more — install and integrate on demand.">把常用运维工具集中到环境页：DNS 与本地证书、自动化部署与配置管理、CI 运行器等，按需安装集成使用。</p>
           <ul class="pro-list">
-            <li data-zh="dnsmasq：轻量 DNS 与 DHCP 服务" data-en="dnsmasq: lightweight DNS and DHCP service">dnsmasq：轻量 DNS 与 DHCP 服务</li>
-            <li data-zh="mkcert：本地受信任 HTTPS 证书，零配置自签本地 CA" data-en="mkcert: locally trusted HTTPS certificates with a zero-config local CA">mkcert：本地受信任 HTTPS 证书，零配置自签本地 CA</li>
-            <li data-zh="自动化部署与配置管理（pyinfra、Ansible）" data-en="Automated deployment and configuration management (pyinfra, Ansible)">自动化部署与配置管理（pyinfra、Ansible）</li>
-            <li data-zh="CI/CD 与发布验证（Woodpecker、Rehearse、actrun）" data-en="CI/CD and release verification (Woodpecker, Rehearse, actrun)">CI/CD 与发布验证（Woodpecker、Rehearse、actrun）</li>
+            <li data-zh="本地轻量 DNS 与 DHCP 服务" data-en="locally lightweight DNS and DHCP service">本地轻量 DNS 与 DHCP 服务</li>
+            <li data-zh="本地受信任 HTTPS 证书，零配置自签本地 CA" data-en="locally trusted HTTPS certificates with a zero-config local CA">本地受信任 HTTPS 证书，零配置自签本地 CA</li>
+            <li data-zh="自动化部署与配置管理" data-en="Automated deployment and configuration management">自动化部署与配置管理</li>
+            <li data-zh="持续集成、交付与发布验证" data-en="CI/CD and release verification">持续集成、交互与发布验证</li>
           </ul>
         </article>
         <article class="pro-card reveal">
           <span class="pro-pill">PRO</span>
           <h3 data-zh="高性能运行时" data-en="High-performance runtime">高性能运行时</h3>
-          <p data-zh="随时关注上游新技术，免 root 运行完整 Ubuntu 的底层运行时引擎可切换为性能更强劲的。" data-en="Always tracking new upstream technology, the root-free engine behind a full Ubuntu can be switched to a more powerful one.">随时关注上游新技术，免 root 运行完整 Ubuntu 的底层运行时引擎可切换为性能更强劲的。</p>
+          <p data-zh="随时关注上游新技术，免 root 运行完整 Ubuntu 的底层运行时引擎可切换到性能更强劲的。" data-en="Always tracking new upstream technology, the root-free engine behind a full Ubuntu can be switched to a more powerful one.">随时关注上游新技术，免 root 运行完整 Ubuntu 的底层运行时引擎可切换到性能更强劲的。</p>
           <ul class="pro-list">
-            <li data-zh="默认 不用proot，支持 cortex / tawcroot 等性能更强的引擎" data-en="No PRoot by default; supports faster engines such as cortex / tawcroot">默认 不用proot，支持 cortex / tawcroot 等性能更强的引擎</li>
-            <li data-zh="proot 不随 APK 分发——APK 不含 GPL/专有原生库" data-en="PRoot is not bundled in the APK — the APK carries no GPL or proprietary native libraries">proot 不随 APK 分发——APK 不含 GPL/专有原生库</li>
-            <li data-zh="后续会适配更多兼容性好、性能强劲的引擎" data-en="more engines with great compatibility and performance will be adapted over time">后续会适配更多兼容性好、性能强劲的引擎</li>
-            <li data-zh="社区版固定 PRoot，专业版才可切换" data-en="community stays on PRoot; only Pro can switch">社区版固定 PRoot，专业版才可切换</li>
+            <li data-zh="默认使用接近原生性能的全新引擎替代 PRoot" data-en="A new near-native-performance engine replaces PRoot by default.">默认使用接近原生性能的全新引擎替代 PRoot</li>
+            <li data-zh="PRoot 不随 APK 分发，不含 GPL/专有原生库" data-en="PRoot never bundled, the APK carries no GPL or proprietary native libraries">PRoot 不随 APK 分发，不含 GPL/专有原生库</li>
+            <li data-zh="后续会适配更多兼容性好、性能强劲的运行时引擎" data-en="More engines with great compatibility and performance will be adapted over time">后续会适配更多兼容性好、性能强劲的运行时引擎</li>
+            <li data-zh="社区版固定 PRoot，专业版才可切换运行时" data-en="Community stays on PRoot; only Pro can switch runtime">社区版固定 PRoot，专业版才可切换运行时</li>
           </ul>
         </article>
       </div>
