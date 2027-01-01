@@ -13,11 +13,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 
-const BASE = (process.env.GEN_IMAGE_BASE_URL || "")
-  .replace(/\/+$/, "")
-  .replace(/\/v1$/i, "");
+const BASE = (process.env.GEN_IMAGE_BASE_URL || "").replace(/\/+$/, "");
 const API_KEY = process.env.GEN_IMAGE_API_KEY || "";
-const API = BASE + "/v1";
+const API = /\/v\d+[a-z0-9]*$/i.test(BASE) ? BASE : BASE + "/v1";
 const AUTO_FALLBACK = process.env.GEN_IMAGE_AUTO_FALLBACK === "true";
 const PREVIEW_LIMIT = 2 * 1024 * 1024;
 const registry = new Map();
