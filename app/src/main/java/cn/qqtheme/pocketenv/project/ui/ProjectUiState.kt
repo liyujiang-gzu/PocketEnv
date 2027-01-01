@@ -288,9 +288,6 @@ interface WorkbenchCallbacks {
 
     fun onOpenSettings()
 
-    /** 抽屉专业版引导点击了解专业版：应用内打开官网专业版页。 */
-    fun onOpenPro() {}
-
     /** 点击「发现新版本」徽标：打开更新详情弹窗。 */
     fun onOpenUpdate()
 

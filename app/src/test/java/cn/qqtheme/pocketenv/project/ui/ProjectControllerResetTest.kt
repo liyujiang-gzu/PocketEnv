@@ -62,19 +62,6 @@ class ProjectControllerResetTest {
     }
 
     @Test
-    fun `Pro入口经全局导航打开内置专业版页`() {
-        val activityController = Robolectric.buildActivity(ComponentActivity::class.java).setup()
-        val navigator = FakeNavigator()
-        val controller =
-            ProjectController(FakeProjectHost(activityController.get()), navigator, ProjectViewModel(app), OnboardingViewModel(app))
-
-        controller.onOpenPro()
-
-        assertTrue("应请求打开内置专业版页", navigator.proOpened)
-        activityController.destroy()
-    }
-
-    @Test
     fun `重置环境删除rootfs并重启宿主不带设置页tab`() {
         val activityController = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         val activity = activityController.get()
@@ -179,7 +166,6 @@ class ProjectControllerResetTest {
     private class FakeNavigator : Navigator {
         var settingsTab: Int? = null
         var settingsGitConfig = false
-        var proOpened = false
 
         override fun openSettings(
             tab: Int?,
@@ -191,9 +177,7 @@ class ProjectControllerResetTest {
 
         override fun navigateToTerminal(route: TerminalRoute) = Unit
 
-        override fun openProfessional() {
-            proOpened = true
-        }
+        override fun openProfessional() = Unit
 
         override fun openDesktop() = Unit
 

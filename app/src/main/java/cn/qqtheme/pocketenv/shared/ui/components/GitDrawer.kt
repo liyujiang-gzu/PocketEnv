@@ -194,7 +194,7 @@ internal fun LazyListScope.gitContentItems(
         }
 
         else -> {
-            val rows = GitOpsTree.visibleRows(state.files, expanded.value)
+            val rows = GitOpsTree.visibleRows(GitOpsTree.compact(state.files), expanded.value)
             items(rows, key = { "git-tree-${it.node.path}" }) { row ->
                 if (row.node.isDir) {
                     GitDirectoryRow(

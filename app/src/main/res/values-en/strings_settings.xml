@@ -124,8 +124,6 @@
     <string name="settings_edition_desktop">Desktop</string>
     <string name="pro_guide_title">Pro-only feature</string>
     <string name="pro_guide_message">%1$s is a Pro-only feature.\n\nPocketEnv Pro is free too — it just doesn\'t open its source and fully includes everything in the community edition. These advanced features are continuously polished by the author, yet developing, testing and maintaining them still costs real money. So they unlock with an activation / license code, for users willing to support the project, letting it keep going.</string>
-    <string name="pro_review_title">Manual review workbench</string>
-    <string name="pro_review_desc">Risk grading, hunk-by-hunk review and ask-AI, plus a pre-commit quality gate</string>
     <string name="settings_row_fonts">CJK fonts</string>
     <string name="settings_fonts_none">Not installed; Chinese may render as boxes</string>
     <string name="settings_fonts_installed">Installed: %1$s</string>

@@ -371,10 +371,6 @@ class TerminalController(
         navigator.openSettings()
     }
 
-    override fun onOpenPro() {
-        navigator.openProfessional()
-    }
-
     override fun onBack() {
         if (ui.drawerOpen) {
             closeDrawers()
