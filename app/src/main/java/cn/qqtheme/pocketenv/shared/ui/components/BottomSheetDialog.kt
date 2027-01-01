@@ -58,7 +58,8 @@ internal val DRAG_HANDLE_HEIGHT = 48.dp
  *
  * [dismissEnabled] 为 false 时（如输出弹窗执行中）同时拒绝下滑收起、遮罩点击与返回键：
  * M3 的关闭路径是先把 sheet 动画到 Hidden 再回调 [onDismissRequest]，仅拦截回调会让
- * 弹窗「视觉消失」而任务仍在执行，「停止」入口随之不可达，故必须从锚点与属性层禁关。
+ * 弹窗「视觉消失」而任务仍在执行，「停止」入口随之不可达，故必须从锚点层拒绝 Hidden
+ * （遮罩点击另由属性层禁用）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,12 +89,14 @@ fun BottomSheetDialog(
         // 弃用 M3 默认 safeDrawing(Top+Bottom) insets：它会把状态栏/导航栏高度计入 sheet 高度，
         // 真机上导致拉满逼近全屏；导航栏避让改由下方内容层精确控制
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        // 返回键始终交给 M3 回调：M3 1.4.0 在对话框构造时就把 shouldDismissOnBackPress
+        // 固化进返回回调，busy 期间设为 false 后即使状态解除也无法恢复；busy 禁关改由
+        // sheetState 的 confirmValueChange 拒绝 Hidden 兜住，返回键同样走该拦截。
         properties =
-            if (dismissEnabled) {
-                ModalBottomSheetProperties()
-            } else {
-                ModalBottomSheetProperties(shouldDismissOnBackPress = false, shouldDismissOnClickOutside = false)
-            },
+            ModalBottomSheetProperties(
+                shouldDismissOnBackPress = true,
+                shouldDismissOnClickOutside = dismissEnabled,
+            ),
         // 注意：不可在此处用 heightIn 夹 sheet 本体——user modifier 在 M3 内部 modifier 之前，
         // 会把传给 M3 的 constraints.maxHeight（即它计算锚点用的 fullHeight）一并夹小，
         // sheet 恰好填满「假窗口」导致 Expanded 锚点=0、顶端贴屏顶（底对齐失效）。
