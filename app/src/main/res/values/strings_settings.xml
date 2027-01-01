@@ -85,6 +85,7 @@
     <string name="settings_mcp_agents_confirm">应用</string>
     <string name="settings_gen_image_config_title">图像生成配置</string>
     <string name="settings_gen_image_config_message">填写生图服务的根地址（不带 /v1）、API Key 与模型列表（逗号分隔）。点击「获取模型列表」可从服务拉取并下拉选择；模型按顺序在失败时自动切换。下一步继续勾选要注册的编程智能体。</string>
+    <string name="settings_gen_image_privacy_hint">隐私与数据安全：模型 API Key 保存在应用私有目录的 DataStore 文件 files/datastore/pocketenv.preferences_pb 中（仅本应用可访问，未额外加密）；保存后会写入 guest 启动器 /usr/local/bin/gen-image-mcp-run（权限 700）并作为环境变量提供给本地 MCP 进程。密钥仅用于向所填服务地址发起请求，不会上传至 PocketEnv。</string>
     <string name="settings_gen_image_base_url_label">服务根地址 GEN_IMAGE_BASE_URL</string>
     <string name="settings_gen_image_api_key_label">API Key GEN_IMAGE_API_KEY</string>
     <string name="settings_gen_image_models_label">模型列表 GEN_IMAGE_MODEL</string>
