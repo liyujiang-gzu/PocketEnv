@@ -19,7 +19,6 @@ import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.BuildConfig
-import cn.qqtheme.pocketenv.PocketEnvApp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppRestart
@@ -73,7 +72,7 @@ class ProjectViewModel(
      * guest 数据源。可替换以便测试注入 fake（[ProjectRepository] 方法均为 open 便于覆写）。
      */
     @JvmField
-    var repository: ProjectRepository = ProjectRepository((application as PocketEnvApp).runtimeProvider())
+    var repository: ProjectRepository = ProjectRepository(application)
     internal val app = getApplication<Application>()
 
     /** 应用可写目录与公共 Download 的桥；测试可替换以注入 fake。 */
