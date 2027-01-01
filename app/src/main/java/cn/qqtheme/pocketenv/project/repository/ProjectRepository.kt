@@ -32,7 +32,7 @@ import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import java.util.function.Consumer
 
 /** 网络类 Git 操作超时：推送可能触发耗时约 1 分钟的 pre-push 钩子（如 lintDebug），另含慢网上传。 */
-private const val GIT_NETWORK_TIMEOUT_SECONDS = 600
+private const val GIT_NETWORK_TIMEOUT_SECONDS = 300
 
 /**
  * 项目台数据源：封装对 guest（UbuntuProcess 脚本）的访问与项目动作脚本。
