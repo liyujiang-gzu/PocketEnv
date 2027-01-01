@@ -60,8 +60,12 @@
     <string name="settings_mcp_ai_search_region_intl">国际</string>
     <string name="settings_mcp_ai_search_region_next">下一步</string>
     <string name="settings_mcp_playwright_browser_title">配置 %1$s</string>
-    <string name="settings_mcp_playwright_browser_message">已安装的浏览器勾选后下一步直接注册；未安装的点击选择下载源，下载在终端进行。</string>
+    <string name="settings_mcp_playwright_browser_message">已安装的浏览器可单选后下一步注册；未安装的点击「安装」选择下载源，下载在终端进行。</string>
     <string name="settings_mcp_playwright_browser_next">下一步</string>
+    <string name="settings_playwright_device_label">设备名称</string>
+    <string name="settings_playwright_uninstall_title">卸载 %1$s？</string>
+    <string name="settings_playwright_uninstall_message">将清理该浏览器的缓存文件，不影响其他浏览器。</string>
+    <string name="settings_playwright_uninstall_action">卸载 %1$s</string>
     <string name="settings_mcp_playwright_installed">Playwright 已安装</string>
     <string name="settings_mcp_playwright_download">下载 Playwright</string>
     <string name="settings_mcp_ffmpeg_roots_title">配置 %1$s</string>

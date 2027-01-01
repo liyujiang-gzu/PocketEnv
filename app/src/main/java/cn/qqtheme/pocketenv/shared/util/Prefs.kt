@@ -53,6 +53,7 @@ private const val KEY_MCP_AGENTS_PREFIX = "mcp_agents_"
 private const val KEY_MCP_AI_SEARCH_REGION = "mcp_ai_search_region"
 private const val KEY_FFMPEG_SKILL_ROOTS = "ffmpeg_skill_roots"
 private const val KEY_PLAYWRIGHT_BROWSER = "playwright_browser_choice"
+private const val KEY_PLAYWRIGHT_DEVICE = "playwright_device_choice"
 private const val KEY_LEGACY_MIGRATED = "legacy_prefs_migrated"
 
 private val K_CONSENT: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_CONSENT)
@@ -67,6 +68,7 @@ private val K_GEN_IMAGE_API_KEY: Preferences.Key<String> = stringPreferencesKey(
 private val K_GEN_IMAGE_MODELS: Preferences.Key<String> = stringPreferencesKey(KEY_GEN_IMAGE_MODELS)
 private val K_LEGACY_MIGRATED: Preferences.Key<Boolean> = booleanPreferencesKey(KEY_LEGACY_MIGRATED)
 private val K_PLAYWRIGHT_BROWSER: Preferences.Key<String> = stringPreferencesKey(KEY_PLAYWRIGHT_BROWSER)
+private val K_PLAYWRIGHT_DEVICE: Preferences.Key<String> = stringPreferencesKey(KEY_PLAYWRIGHT_DEVICE)
 
 // 全局 DataStore 委托：以 Context 为接收者，返回共享的偏好实例（preferencesDataStore 最简写法），
 // 底层为 protobuf 文件，而非 SharedPreferences XML；并导入旧 SharedPreferences 数据。
@@ -134,8 +136,11 @@ class Prefs(
     /** 视频编辑连接器的视频存储路径（注入 FFMPEG_SKILL_ROOTS）。 */
     fun ffmpegSkillRoots(): Preferences.Key<String> = stringPreferencesKey(KEY_FFMPEG_SKILL_ROOTS)
 
-    /** Playwright 上次下载的浏览器组合（配置菜单勾选用）。 */
+    /** Playwright 上次选择的浏览器（配置弹窗恢复用）。 */
     val playwrightBrowserChoice: Preferences.Key<String> = K_PLAYWRIGHT_BROWSER
+
+    /** Playwright 上次选择的设备名称（配置弹窗恢复用）。 */
+    val playwrightDeviceChoice: Preferences.Key<String> = K_PLAYWRIGHT_DEVICE
 
     /** 读取应用主题模式；缺失或非法值一律回退跟随系统，不抛异常。 */
     suspend fun themeMode(): ThemeMode =
@@ -170,12 +175,20 @@ class Prefs(
             .edit { putString(AppLanguage.MIRROR_KEY, language.name) }
     }
 
-    /** 读取 Playwright 上次下载的浏览器组合；未选过返回空串。 */
+    /** 读取 Playwright 上次选择的浏览器；未选过返回空串。 */
     suspend fun playwrightBrowserChoice(): String = string(K_PLAYWRIGHT_BROWSER).orEmpty()
 
-    /** 持久化 Playwright 上次下载的浏览器组合。 */
+    /** 持久化 Playwright 上次选择的浏览器。 */
     suspend fun putPlaywrightBrowserChoice(key: String) {
         putString(K_PLAYWRIGHT_BROWSER, key)
+    }
+
+    /** 读取 Playwright 上次选择的设备名称；未选过返回空串。 */
+    suspend fun playwrightDeviceChoice(): String = string(K_PLAYWRIGHT_DEVICE).orEmpty()
+
+    /** 持久化 Playwright 上次选择的设备名称。 */
+    suspend fun putPlaywrightDeviceChoice(device: String) {
+        putString(K_PLAYWRIGHT_DEVICE, device)
     }
 
     /** 持久化应用主题模式，并同步镜像到 SharedPreferences（闪屏在 attachBaseContext 时同步读，见 ThemeOverride）。 */

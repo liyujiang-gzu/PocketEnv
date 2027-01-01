@@ -434,7 +434,9 @@ class Toolbox private constructor() {
             selected: Set<String>,
             env: List<String> = emptyList(),
             prepare: String = "",
-        ): String? = ToolboxMcp.connectorConfigScript(connectorId, selected, env, prepare)
+            browser: String? = null,
+            device: String? = null,
+        ): String? = ToolboxMcp.connectorConfigScript(connectorId, selected, env, prepare, browser, device)
 
         @JvmStatic
         fun mcpConfigureScript(

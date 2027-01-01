@@ -75,6 +75,17 @@ sealed interface DialogEvent {
         val id: String,
     ) : DialogEvent
 
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.BrowserConfig] 确认：选中的浏览器 id 与设备名称。 */
+    data class BrowserConfigConfirmed(
+        val browserId: String,
+        val device: String,
+    ) : DialogEvent
+
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.BrowserConfig] 点击浏览器行的安装/卸载按钮。 */
+    data class BrowserActionPressed(
+        val id: String,
+    ) : DialogEvent
+
     /** [cn.qqtheme.pocketenv.shared.state.DialogState.Form] 确认：全部字段值（按 fields 顺序）。 */
     data class FormConfirmed(
         val values: List<String>,

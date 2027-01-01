@@ -41,6 +41,7 @@ import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.model.installCommand
 import cn.qqtheme.pocketenv.shared.model.playwrightBrowserDownloadCommand
+import cn.qqtheme.pocketenv.shared.model.playwrightBrowserRemoveCommand
 import cn.qqtheme.pocketenv.shared.model.updateCommand
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarDuration
@@ -349,6 +350,7 @@ class SettingsController(
                 onPlaywrightDownload = ::downloadPlaywrightBrowser,
                 onFfmpegInstall = ::installFfmpeg,
                 onPlaywrightInstall = ::installPlaywright,
+                onPlaywrightUninstall = ::uninstallPlaywrightBrowser,
             )
             return
         }
@@ -414,6 +416,14 @@ class SettingsController(
         runInTerminal(
             activity.getString(R.string.settings_playwright_download_action, activity.getString(playwrightBrowserName(browser))),
             playwrightBrowserDownloadCommand(browser, mirrorUrl),
+        )
+    }
+
+    /** 跳终端卸载 Playwright 指定浏览器；返回设置页时状态刷新会更新配置弹窗的安装标记。 */
+    private fun uninstallPlaywrightBrowser(browser: String) {
+        runInTerminal(
+            activity.getString(R.string.settings_playwright_uninstall_action, activity.getString(playwrightBrowserName(browser))),
+            playwrightBrowserRemoveCommand(browser),
         )
     }
 

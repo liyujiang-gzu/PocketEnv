@@ -13,20 +13,36 @@
 package cn.qqtheme.pocketenv.settings.ui
 
 import androidx.lifecycle.viewModelScope
+import cn.qqtheme.pocketenv.shared.model.DEFAULT_PLAYWRIGHT_DEVICE
+import cn.qqtheme.pocketenv.shared.model.PLAYWRIGHT_DEVICES
 import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.launch
 
-// Playwright 浏览器配置：上次下载组合的恢复与记录（配置菜单勾选用）。按域拆自 SettingsViewModel（扩展函数）。
+// Playwright 浏览器配置：上次选择浏览器与设备的恢复与记录。按域拆自 SettingsViewModel（扩展函数）。
 
-/** 恢复 Playwright 上次下载的浏览器组合（进入设置页时恢复勾选）。 */
+/** 恢复 Playwright 上次选择的浏览器与设备（进入设置页时恢复弹窗默认项）。 */
 fun SettingsViewModel.restorePlaywrightChoice() {
     viewModelScope.launch {
-        ui.playwrightBrowserChoice = Prefs(context).playwrightBrowserChoice()
+        val prefs = Prefs(context)
+        ui.playwrightBrowserChoice = prefs.playwrightBrowserChoice()
+        ui.playwrightDeviceChoice =
+            prefs
+                .playwrightDeviceChoice()
+                .takeIf { it in PLAYWRIGHT_DEVICES }
+                ?: DEFAULT_PLAYWRIGHT_DEVICE
     }
 }
 
-/** 记录 Playwright 上次下载的浏览器组合：会话内勾选 + 持久化。 */
-fun SettingsViewModel.rememberPlaywrightChoice(key: String) {
-    ui.playwrightBrowserChoice = key
-    viewModelScope.launch { Prefs(context).putPlaywrightBrowserChoice(key) }
+/** 记录 Playwright 上次选择的浏览器与设备：会话内状态 + 持久化。 */
+fun SettingsViewModel.rememberPlaywrightChoice(
+    browser: String,
+    device: String,
+) {
+    ui.playwrightBrowserChoice = browser
+    ui.playwrightDeviceChoice = device
+    viewModelScope.launch {
+        val prefs = Prefs(context)
+        prefs.putPlaywrightBrowserChoice(browser)
+        prefs.putPlaywrightDeviceChoice(device)
+    }
 }

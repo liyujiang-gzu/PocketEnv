@@ -214,6 +214,43 @@ class ComponentsTest {
     }
 
     @Test
+    fun 浏览器配置弹窗支持单选安装按钮与设备下拉() {
+        var action: String? = null
+        var confirmed: Pair<String, String>? = null
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.BrowserConfig(
+                        title = "配置 浏览器自动化",
+                        options =
+                            listOf(
+                                DialogState.BrowserOption("chromium", "Chromium", installed = true),
+                                DialogState.BrowserOption("firefox", "Firefox", installed = false),
+                            ),
+                        initialSelected = "chromium",
+                        devices = listOf("iPhone 15", "iPhone 15 Pro Max"),
+                        initialDevice = "iPhone 15",
+                        confirmLabel = "下一步",
+                    ),
+                    onEvent = { event ->
+                        when (event) {
+                            is DialogEvent.BrowserActionPressed -> action = event.id
+                            is DialogEvent.BrowserConfigConfirmed -> confirmed = event.browserId to event.device
+                            else -> Unit
+                        }
+                    },
+                )
+            }
+        }
+        compose.onNodeWithTag(TestTags.dialogBrowserAction("firefox")).performClick()
+        assertEquals("firefox", action)
+        compose.onNodeWithTag(TestTags.dialogBrowserDevice()).performClick()
+        compose.onNodeWithTag(TestTags.dialogBrowserDeviceOption(1)).performClick()
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+        assertEquals("chromium" to "iPhone 15 Pro Max", confirmed)
+    }
+
+    @Test
     fun 单选弹窗恢复后保留选中项() {
         var picked = -1
         val restoration = StateRestorationTester(compose)

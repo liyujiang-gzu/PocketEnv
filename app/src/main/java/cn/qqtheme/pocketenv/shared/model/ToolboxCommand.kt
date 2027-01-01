@@ -142,6 +142,24 @@ fun Toolbox.Tool.installIfMissingCommand(): String {
 /** Playwright 支持的浏览器（配置菜单、下载命令与安装状态检测共用同一取值域）。 */
 internal val PLAYWRIGHT_BROWSERS = listOf("chromium", "firefox", "webkit")
 
+/** Playwright MCP `--browser` 参数取值：内部 chromium 在 MCP CLI 中对应 chrome。 */
+internal val PLAYWRIGHT_MCP_BROWSERS = mapOf("chromium" to "chrome", "firefox" to "firefox", "webkit" to "webkit")
+
+/** 浏览器自动化 MCP 支持的设备名称（`--device` 参数）。 */
+internal val PLAYWRIGHT_DEVICES =
+    listOf(
+        "iPhone 15",
+        "iPhone 15 Pro Max",
+        "iPad Pro 11",
+        "Pixel 7",
+        "Desktop Chrome",
+        "Desktop Firefox",
+        "Desktop Safari",
+    )
+
+/** 设备名称下拉默认值。 */
+internal val DEFAULT_PLAYWRIGHT_DEVICE = PLAYWRIGHT_DEVICES.first()
+
 /** Chromium 无头 shell 的 PATH 入口软链：让按「系统 chrome」探测的自动化流程识别为已安装。 */
 internal const val PLAYWRIGHT_CHROME_LINK = "/usr/local/bin/chrome"
 
@@ -202,6 +220,23 @@ fun playwrightBrowserInstallCommand(
         " else ln -sf \"\$b\" " + PLAYWRIGHT_CHROME_LINK + " && echo 已为 chrome 创建命令链接; fi;" +
         " else echo 未找到 Chromium 无头 shell 二进制; fi; }"
 }
+
+/**
+ * 按浏览器卸载命令（配置弹窗行内「卸载」用）：只清理该浏览器缓存目录，
+ * Chromium 额外清理指向缓存的 [PLAYWRIGHT_CHROME_LINK] 软链，不动其他浏览器与主包。
+ */
+fun playwrightBrowserRemoveCommand(browser: String): String {
+    check(browser in PLAYWRIGHT_BROWSER_WHITELIST) { "未支持的 Playwright 浏览器: " + browser }
+    val prefixes = if (browser == "chromium") listOf("chromium-", "chromium_headless_shell-") else listOf("$browser-")
+    val targets = prefixes.joinToString(" ") { "\"" + PLAYWRIGHT_CACHE_DIR + "/" + it + "\"*" }
+    val chromeLink = if (browser == "chromium") playwrightChromeLinkCleanup() else ""
+    return "rm -rf " + targets + chromeLink + " && echo 已卸载 " + browser
+}
+
+/** 仅在软链指向 Playwright 缓存时清理 chrome 入口，避免误伤用户自装的有效 chrome。 */
+internal fun playwrightChromeLinkCleanup(): String =
+    " ; [ -L " + PLAYWRIGHT_CHROME_LINK + " ] && { case \"\$(readlink " + PLAYWRIGHT_CHROME_LINK +
+        " 2>/dev/null)\" in \"" + PLAYWRIGHT_CACHE_DIR + "/\"*) rm -f " + PLAYWRIGHT_CHROME_LINK + ";; esac; }"
 
 fun Toolbox.Tool.removeCommand(): String {
     TOOL_COMMAND_SPECS[id()]?.remove?.let { return it(this) }

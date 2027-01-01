@@ -77,6 +77,28 @@ sealed interface DialogState {
             val status: FormStatus? = null,
         ) : DialogState
 
+    /** 浏览器配置项：id 即浏览器 id，installed 决定单选是否可用与按钮显示安装/卸载。 */
+    data class BrowserOption(
+        val id: String,
+        val label: String,
+        val installed: Boolean,
+    )
+
+    /** 浏览器自动化配置：单选已安装浏览器 + 行内安装/卸载 + 设备名称下拉。 */
+    data class BrowserConfig
+        @JvmOverloads
+        constructor(
+            val title: String,
+            val message: String? = null,
+            val options: List<BrowserOption>,
+            val initialSelected: String?,
+            val devices: List<String>,
+            val initialDevice: String,
+            val confirmLabel: String,
+            /** 顶部状态行（Playwright 主包是否已安装）；未安装时点击下载图标触发安装。 */
+            val status: FormStatus? = null,
+        ) : DialogState
+
     /** Git 变更条目：id=路径；status 为 marker 字母；kind 由所属分组决定，用于 diff 与舍弃分组。 */
     data class ChangeEntry(
         val id: String,

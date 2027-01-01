@@ -75,6 +75,7 @@ import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
 import cn.qqtheme.pocketenv.shared.ui.snackbar.SnackbarManager
 import cn.qqtheme.pocketenv.shared.ui.title
+import cn.qqtheme.pocketenv.shared.util.Prefs
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -849,8 +850,8 @@ class SettingsViewModelTest {
                 Toolbox.find("playwright-mcp")!!,
                 onDownload = { _, _ -> },
                 onInstall = { installs++ },
-            ) {}
-            val status = (viewModel.ui.dialog as DialogState.MultiSelect).status
+            ) { _, _ -> }
+            val status = (viewModel.ui.dialog as DialogState.BrowserConfig).status
             assertNotNull("浏览器弹窗应展示 Playwright 主包状态行", status)
             assertTrue("主包已安装应打勾", status!!.installed)
             viewModel.onDialogEvent(DialogEvent.FormStatusPressed)
@@ -867,13 +868,110 @@ class SettingsViewModelTest {
                 Toolbox.find("playwright-mcp")!!,
                 onDownload = { _, _ -> },
                 onInstall = { installs++ },
-            ) {}
-            val status = (viewModel.ui.dialog as DialogState.MultiSelect).status
+            ) { _, _ -> }
+            val status = (viewModel.ui.dialog as DialogState.BrowserConfig).status
             assertNotNull(status)
             assertFalse("主包未安装不应打勾", status!!.installed)
             viewModel.onDialogEvent(DialogEvent.FormStatusPressed)
             assertEquals("点击下载图标应触发主包安装", 1, installs)
             assertNull("跳终端前弹窗应关闭", viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `showPlaywrightBrowserPicker 默认选中已安装浏览器与iPhone15设备`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("playwright-mcp" to true), "", "", "", "", 0)
+            viewModel.ui.playwrightBrowsers = mapOf("firefox" to true)
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { _, _ -> },
+            ) { _, _ -> }
+            val dialog = viewModel.ui.dialog as DialogState.BrowserConfig
+            assertEquals("默认选中已安装的浏览器", "firefox", dialog.initialSelected)
+            assertEquals("设备默认 iPhone 15", "iPhone 15", dialog.initialDevice)
+            assertTrue("设备下拉列出全部预设设备", dialog.devices.size == 7)
+            assertTrue(
+                "未安装浏览器单选禁用",
+                dialog.options.filter { it.id != "firefox" }.none { it.installed },
+            )
+        }
+
+    @Test
+    fun `showPlaywrightBrowserPicker 确认传递浏览器与设备并持久化`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("playwright-mcp" to true), "", "", "", "", 0)
+            viewModel.ui.playwrightBrowsers = mapOf("chromium" to true, "firefox" to true)
+            var confirmed: Pair<String, String>? = null
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { _, _ -> },
+            ) { browser, device -> confirmed = browser to device }
+            viewModel.onDialogEvent(DialogEvent.BrowserConfigConfirmed("firefox", "iPhone 15 Pro Max"))
+            assertEquals("firefox" to "iPhone 15 Pro Max", confirmed)
+            assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+            await {
+                Shadows.shadowOf(Looper.getMainLooper()).idle()
+                runBlocking { Prefs(app).playwrightDeviceChoice() } == "iPhone 15 Pro Max"
+            }
+            assertEquals("firefox", runBlocking { Prefs(app).playwrightBrowserChoice() })
+            runBlocking {
+                Prefs(app).putPlaywrightBrowserChoice("")
+                Prefs(app).putPlaywrightDeviceChoice("")
+            }
+        }
+
+    @Test
+    fun `showPlaywrightBrowserPicker 卸载已安装浏览器先确认再跳终端`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("playwright-mcp" to true), "", "", "", "", 0)
+            viewModel.ui.playwrightBrowsers = mapOf("chromium" to true)
+            var uninstalled: String? = null
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { _, _ -> },
+                onUninstall = { uninstalled = it },
+            ) { _, _ -> }
+            viewModel.onDialogEvent(DialogEvent.BrowserActionPressed("chromium"))
+            val confirm = viewModel.ui.dialog as DialogState.Confirm
+            assertTrue("卸载确认使用危险色", confirm.danger)
+            assertNull("确认前不跳终端", uninstalled)
+            viewModel.onDialogEvent(DialogEvent.ConfirmPressed)
+            assertEquals("确认后跳终端卸载该浏览器", "chromium", uninstalled)
+            assertNull("跳终端前弹窗应关闭", viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `showPlaywrightBrowserPicker 未安装浏览器点击安装进入选源`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("playwright-mcp" to true), "", "", "", "", 0)
+            viewModel.ui.playwrightBrowsers = mapOf("chromium" to true)
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { _, _ -> },
+            ) { _, _ -> }
+            viewModel.onDialogEvent(DialogEvent.BrowserActionPressed("firefox"))
+            await { viewModel.ui.dialog is DialogState.Choose }
+            val source = viewModel.ui.dialog as DialogState.Choose
+            assertEquals(
+                "安装未安装浏览器进入下载源选择",
+                app.getString(R.string.settings_playwright_source_title, app.getString(R.string.settings_playwright_firefox)),
+                source.title,
+            )
+        }
+
+    @Test
+    fun `showPlaywrightBrowserPicker 无已安装浏览器确认保持弹窗并提示`() =
+        runBlocking {
+            viewModel.applyStatus(mapOf("playwright-mcp" to true), "", "", "", "", 0)
+            viewModel.ui.playwrightBrowsers = emptyMap()
+            var confirmed: Pair<String, String>? = null
+            viewModel.showPlaywrightBrowserPicker(
+                Toolbox.find("playwright-mcp")!!,
+                onDownload = { _, _ -> },
+            ) { browser, device -> confirmed = browser to device }
+            viewModel.onDialogEvent(DialogEvent.BrowserConfigConfirmed("chromium", "iPhone 15"))
+            assertNull("未安装浏览器不可确认", confirmed)
+            assertNotNull("弹窗保持打开", viewModel.ui.dialog)
         }
 
     @Test
@@ -884,8 +982,8 @@ class SettingsViewModelTest {
             viewModel.showPlaywrightBrowserPicker(
                 Toolbox.find("playwright-mcp")!!,
                 onDownload = { browser, mirror -> downloaded = browser to mirror },
-            ) {}
-            viewModel.onDialogEvent(DialogEvent.MultiSelectDownloadRequested("chromium"))
+            ) { _, _ -> }
+            viewModel.onDialogEvent(DialogEvent.BrowserActionPressed("chromium"))
             await { viewModel.ui.dialog is DialogState.Choose }
             val source = viewModel.ui.dialog as DialogState.Choose
             assertEquals("下载源应列出全部镜像项", ToolSource.PLAYWRIGHT_MIRRORS.size, source.options.size)
@@ -908,8 +1006,8 @@ class SettingsViewModelTest {
             viewModel.showPlaywrightBrowserPicker(
                 Toolbox.find("playwright-mcp")!!,
                 onDownload = { browser, mirror -> downloaded = browser to mirror },
-            ) {}
-            viewModel.onDialogEvent(DialogEvent.MultiSelectDownloadRequested("firefox"))
+            ) { _, _ -> }
+            viewModel.onDialogEvent(DialogEvent.BrowserActionPressed("firefox"))
             await { viewModel.ui.dialog is DialogState.Choose }
             val officialIndex =
                 ToolSource.PLAYWRIGHT_MIRRORS.indexOfFirst { it.url.isBlank() }
