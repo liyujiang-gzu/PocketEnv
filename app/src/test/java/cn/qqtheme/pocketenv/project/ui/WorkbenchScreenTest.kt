@@ -13,11 +13,13 @@
 package cn.qqtheme.pocketenv.project.ui
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -27,6 +29,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
+import cn.qqtheme.pocketenv.acp.AgentTurnEvent
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
@@ -249,6 +252,12 @@ class WorkbenchScreenTest {
             dispatchAgent = agentId
         }
 
+        var dispatchBaseBranch: String? = null
+
+        override fun onDispatchBaseBranch(branch: String) {
+            dispatchBaseBranch = branch
+        }
+
         var dispatchTask: String? = null
 
         override fun onDispatchTaskChange(task: String) {
@@ -265,6 +274,24 @@ class WorkbenchScreenTest {
 
         override fun onDispatchStop() {
             dispatchStopped = true
+        }
+
+        var taskFilter: TaskFilter? = null
+
+        override fun onTaskFilter(filter: TaskFilter) {
+            taskFilter = filter
+        }
+
+        var taskOpened: String? = null
+
+        override fun onTaskOpen(taskId: String) {
+            taskOpened = taskId
+        }
+
+        var taskClosed = false
+
+        override fun onTaskClose() {
+            taskClosed = true
         }
     }
 
@@ -359,7 +386,7 @@ class WorkbenchScreenTest {
             }
         render(state, callbacks)
 
-        compose.onNodeWithTag(TestTags.HUB_PADE_AGENT).performClick()
+        compose.onNodeWithTag(TestTags.HUB_PADE_STEP_PREFIX + "2").performClick()
         compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_opencode").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_dsh").assertIsDisplayed().performClick()
         assertEquals("dsh", callbacks.dispatchAgent)
@@ -383,12 +410,143 @@ class WorkbenchScreenTest {
             }
         render(state, callbacks)
 
-        compose.onNodeWithTag(TestTags.HUB_PADE_AGENT).performClick()
+        compose.onNodeWithTag(TestTags.HUB_PADE_STEP_PREFIX + "2").performClick()
         compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_claude").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_open-code-review").assertIsDisplayed().performClick()
 
         assertNull("未支持智能体不应被选中", callbacks.dispatchAgent)
         assertEquals(context.getString(R.string.project_coming_soon), SnackbarManager.lastMessage?.message)
+    }
+
+    @Test
+    fun 派活页展示项目chip与分支基线并可切换() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                activeTab = ProjectTab.DISPATCH
+                projects =
+                    listOf(
+                        Projects.Project("PocketEnv", "Android"),
+                        Projects.Project("website", "Vue"),
+                    )
+                dispatch.projectName = "PocketEnv"
+                dispatch.branches = listOf("main", "develop")
+                dispatch.baseBranch = "main"
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_PADE_PROJECT + "_website").assertIsDisplayed().performClick()
+        assertEquals("website", callbacks.dispatchProject)
+        compose.onNodeWithTag(TestTags.HUB_PADE_STEP_PREFIX + "1").performClick()
+        compose.onNodeWithTag(TestTags.HUB_PADE_BASE_PREFIX + "develop").assertIsDisplayed().performClick()
+        assertEquals("develop", callbacks.dispatchBaseBranch)
+    }
+
+    @Test
+    fun 派活页摘要栏展示任务并触发派活() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                activeTab = ProjectTab.DISPATCH
+                projects = listOf(Projects.Project("PocketEnv", "Android"))
+                installedAgents = listOf(Toolbox.require("opencode"))
+                dispatch.projectName = "PocketEnv"
+                dispatch.branches = listOf("main")
+                dispatch.baseBranch = "main"
+                dispatch.agentId = "opencode"
+                dispatch.task = "修复登录限流"
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_PADE_SUMMARY).assertIsDisplayed()
+        compose.onAllNodesWithText("修复登录限流").assertCountEquals(2)
+        compose.onNodeWithTag(TestTags.HUB_PADE_START).performClick()
+        assertTrue(callbacks.dispatchStarted)
+    }
+
+    @Test
+    fun 派活页运行中摘要栏展示停止入口() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                activeTab = ProjectTab.DISPATCH
+                projects = listOf(Projects.Project("PocketEnv", "Android"))
+                installedAgents = listOf(Toolbox.require("opencode"))
+                dispatch.projectName = "PocketEnv"
+                dispatch.branches = listOf("main")
+                dispatch.baseBranch = "main"
+                dispatch.running = true
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_PADE_STOP).assertIsDisplayed().performClick()
+        assertTrue(callbacks.dispatchStopped)
+    }
+
+    @Test
+    fun 任务页展示筛选与分组卡片并可打开详情() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                activeTab = ProjectTab.TASKS
+                tasks =
+                    listOf(
+                        DispatchTask(
+                            id = "t1",
+                            title = "登录接口加限流",
+                            task = "登录接口加限流",
+                            projectName = "PocketEnv",
+                            agentId = "opencode",
+                            agentName = "OpenCode",
+                            workflow = "自由任务",
+                            branch = "feat/task-1",
+                            baseBranch = "main",
+                            worktreeDir = "/root/work/.worktrees/PocketEnv-feat-task-1",
+                            group = TaskGroup.REVIEW,
+                        ),
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_PADE_TASK_FILTER_PREFIX + "RUN").performClick()
+        assertEquals(TaskFilter.RUN, callbacks.taskFilter)
+        compose.onNodeWithTag(TestTags.HUB_PADE_TASK_CARD_PREFIX + "t1").assertIsDisplayed().performClick()
+        assertEquals("t1", callbacks.taskOpened)
+    }
+
+    @Test
+    fun 任务详情层展示事件流并可关闭() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                activeTab = ProjectTab.TASKS
+                selectedTaskId = "t1"
+                tasks =
+                    listOf(
+                        DispatchTask(
+                            id = "t1",
+                            title = "登录接口加限流",
+                            task = "登录接口加限流",
+                            projectName = "PocketEnv",
+                            agentId = "opencode",
+                            agentName = "OpenCode",
+                            workflow = "自由任务",
+                            branch = "feat/task-1",
+                            baseBranch = "main",
+                            worktreeDir = "/root/work/.worktrees/PocketEnv-feat-task-1",
+                            group = TaskGroup.RUN,
+                            events = listOf(AgentTurnEvent.Text("正在改写限流中间件")),
+                        ),
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_PADE_TASK_DETAIL).assertIsDisplayed()
+        compose.onAllNodesWithText("正在改写限流中间件").assertCountEquals(2)
+        compose.onNodeWithTag(TestTags.HUB_PADE_TASK_DETAIL_CLOSE).performClick()
+        assertTrue(callbacks.taskClosed)
     }
 
     @Test

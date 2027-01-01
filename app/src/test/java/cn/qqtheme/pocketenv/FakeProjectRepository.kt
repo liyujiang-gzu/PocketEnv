@@ -58,6 +58,21 @@ internal sealed interface Call {
         val dir: String,
     ) : Call
 
+    data class GitBranches(
+        val dir: String,
+    ) : Call
+
+    data class GitCurrentBranch(
+        val dir: String,
+    ) : Call
+
+    data class CreateDispatchWorktree(
+        val projectDir: String,
+        val baseBranch: String,
+        val branch: String,
+        val worktreeDir: String,
+    ) : Call
+
     data class GitFileDiff(
         val dir: String,
         val path: String,
@@ -220,6 +235,12 @@ internal open class FakeProjectRepository(
     var gitListFilesError: Exception? = null
     var gitStatusResult: String = ""
     var gitStatusError: Exception? = null
+    var gitBranchesResult: String = ""
+    var gitBranchesError: Exception? = null
+    var gitCurrentBranchResult: String = ""
+    var gitCurrentBranchError: Exception? = null
+    var createWorktreeResult: String = ""
+    var createWorktreeError: Exception? = null
     var gitFileDiffResult: String = ""
     var gitFileDiffError: Exception? = null
     var gitLogResult: String = ""
@@ -262,6 +283,9 @@ internal open class FakeProjectRepository(
     fun reset() {
         recorded.clear()
         gitStatusError = null
+        gitBranchesError = null
+        gitCurrentBranchError = null
+        createWorktreeError = null
         buildEnvError = null
         exportError = null
         staged.clear()
@@ -334,6 +358,29 @@ internal open class FakeProjectRepository(
         recorded.add(Call.GitStatus(dir))
         gitStatusError?.let { throw it }
         return gitStatusResult
+    }
+
+    override fun gitBranches(dir: String): String {
+        recorded.add(Call.GitBranches(dir))
+        gitBranchesError?.let { throw it }
+        return gitBranchesResult
+    }
+
+    override fun gitCurrentBranch(dir: String): String {
+        recorded.add(Call.GitCurrentBranch(dir))
+        gitCurrentBranchError?.let { throw it }
+        return gitCurrentBranchResult
+    }
+
+    override fun createDispatchWorktree(
+        projectDir: String,
+        baseBranch: String,
+        branch: String,
+        worktreeDir: String,
+    ): String {
+        recorded.add(Call.CreateDispatchWorktree(projectDir, baseBranch, branch, worktreeDir))
+        createWorktreeError?.let { throw it }
+        return createWorktreeResult
     }
 
     override fun renameFile(

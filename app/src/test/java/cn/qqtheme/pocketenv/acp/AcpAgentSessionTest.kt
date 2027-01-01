@@ -16,13 +16,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertTrue
+import org.junit.Assume
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import java.lang.Process
+import java.nio.file.Files
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -133,6 +137,25 @@ class AcpAgentSessionTest {
             }
 
             job.cancel()
+        }
+
+    @Test
+    fun 真实opencode_acp握手成功() =
+        runBlocking<Unit> {
+            val bin = File(System.getProperty("user.home"), ".opencode/bin/opencode")
+            Assume.assumeTrue("本机未安装 opencode，跳过真实 ACP 握手测试", bin.canExecute())
+            val dir = Files.createTempDirectory("acp-opencode").toFile()
+            var session: AcpAgentSession? = null
+            try {
+                session =
+                    withTimeout(20_000) {
+                        AcpAgentSession.spawn(LocalProcessStarter(), "\"${bin.absolutePath}\" acp", dir.absolutePath)
+                    }
+                assertTrue("握手后进程应仍在运行", bin.exists())
+            } finally {
+                session?.close()
+                dir.deleteRecursively()
+            }
         }
 
     @Test

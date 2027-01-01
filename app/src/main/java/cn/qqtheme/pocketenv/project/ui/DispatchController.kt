@@ -13,13 +13,17 @@
 package cn.qqtheme.pocketenv.project.ui
 
 import cn.qqtheme.pocketenv.acp.AcpAgentSession
+import cn.qqtheme.pocketenv.acp.AcpSession
 import cn.qqtheme.pocketenv.acp.AgentTurnEvent
 import cn.qqtheme.pocketenv.acp.ProcessStarter
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * 派活控制器：封装 ACP 会话的生命周期与状态机。
@@ -48,6 +52,10 @@ class DispatchController(
     private val scope: CoroutineScope,
     /** 状态变更回调：由 UI 层实现，把状态同步到 [DispatchUiState]。 */
     private val onStateChange: (DispatchState) -> Unit,
+    /** 会话工厂：默认拉起真实 ACP 会话，单测可注入 fake 会话。 */
+    private val sessionFactory: suspend (ProcessStarter, String, String) -> AcpSession = { starter, command, cwd ->
+        AcpAgentSession.spawn(starter, command, cwd)
+    },
 ) {
     /** 当前状态。 */
     private var state: DispatchState = DispatchState.Idle
@@ -57,7 +65,7 @@ class DispatchController(
         }
 
     /** 当前会话（仅在 Spawning/Running/Finished/Error 时非空）。 */
-    private var session: AcpAgentSession? = null
+    private var session: AcpSession? = null
 
     /** 事件收集协程（仅在 Running 时非空）。 */
     private var collectJob: Job? = null
@@ -106,7 +114,11 @@ class DispatchController(
         collectJob =
             scope.launch {
                 try {
-                    val newSession = AcpAgentSession.spawn(processStarter, command, dir)
+                    // 进程启动/握手可能涉及 guest 文件系统，放 IO 线程避免阻塞主线程
+                    val newSession =
+                        withContext(Dispatchers.IO) {
+                            sessionFactory(processStarter, command, dir)
+                        }
                     session = newSession
 
                     // 本地事件累积，避免在 when 表达式中访问 state.events 导致智能转型失败
@@ -114,6 +126,9 @@ class DispatchController(
 
                     // 切 Running
                     state = DispatchState.Running(project, tool, newSession, events)
+
+                    // 会话就绪后再发送初始任务：此时 newSession 已创建，prompt 不会丢
+                    newSession.prompt(task)
 
                     // 收集事件流
                     newSession.events.collect { event ->
@@ -137,6 +152,9 @@ class DispatchController(
                             }
                         }
                     }
+                } catch (error: CancellationException) {
+                    // 主动 stop/reset 触发的取消不是错误，保持 Idle
+                    throw error
                 } catch (error: Exception) {
                     // 启动/握手阶段异常
                     val ctx = currentContext ?: return@launch
@@ -146,8 +164,6 @@ class DispatchController(
                 }
             }
 
-        // 发送初始任务
-        session?.prompt(task)
         return true
     }
 
@@ -180,7 +196,7 @@ class DispatchController(
     }
 
     /** 供测试/调试注入 mock 会话（仅内部测试用）。 */
-    internal fun injectSessionForTest(mockSession: AcpAgentSession) {
+    internal fun injectSessionForTest(mockSession: AcpSession) {
         session = mockSession
     }
 
@@ -213,7 +229,7 @@ sealed class DispatchState {
     data class Running(
         val project: Projects.Project,
         val tool: Toolbox.Tool,
-        val session: AcpAgentSession,
+        val session: AcpSession,
         val events: List<AgentTurnEvent> = emptyList(),
     ) : DispatchState()
 
