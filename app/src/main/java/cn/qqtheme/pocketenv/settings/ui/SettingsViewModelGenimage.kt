@@ -121,7 +121,9 @@ internal fun SettingsViewModel.showGenImageConfigForm(
     showDialog(
         DialogState.Form(
             context.getString(R.string.settings_gen_image_config_title),
-            context.getString(R.string.settings_gen_image_config_message),
+            context.getString(R.string.settings_gen_image_config_message) +
+                "\n\n" +
+                context.getString(R.string.settings_gen_image_privacy_hint),
             listOf(
                 DialogState.Field(context.getString(R.string.settings_gen_image_base_url_label), base),
                 DialogState.Field(context.getString(R.string.settings_gen_image_api_key_label), apiKey, true),
