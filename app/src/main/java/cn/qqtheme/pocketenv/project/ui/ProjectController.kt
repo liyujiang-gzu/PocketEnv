@@ -263,6 +263,7 @@ class ProjectController(
     private fun showInstall() {
         hubVisible = false
         installUi.phase = InstallPhase.SOURCE
+        installUi.quickStart = true
     }
 
     /** rootfs 已解压但初始化未完成（应用被杀/重启）：从权限步骤继续。 */
@@ -881,6 +882,10 @@ class ProjectController(
     override fun showCancelConfirm() = installHandlers.showCancelConfirm()
 
     override fun onRetryInstall() = installHandlers.onRetryInstall()
+
+    override fun onAutoStartInstall() {
+        installFlow.onAutoStartInstall()
+    }
 
     override fun onAptSourceSelected(mirrorId: String) = installHandlers.onAptSourceSelected(mirrorId)
 

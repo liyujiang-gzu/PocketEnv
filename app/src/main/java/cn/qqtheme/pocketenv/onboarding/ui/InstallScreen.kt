@@ -35,6 +35,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +58,8 @@ import cn.qqtheme.pocketenv.shared.state.EnvTaskStatus
 import cn.qqtheme.pocketenv.shared.state.InstallCallbacks
 import cn.qqtheme.pocketenv.shared.state.InstallPhase
 import cn.qqtheme.pocketenv.shared.state.InstallUiState
+import cn.qqtheme.pocketenv.shared.state.SpeedTestResult
+import cn.qqtheme.pocketenv.shared.state.SpeedTestStatus
 import cn.qqtheme.pocketenv.shared.ui.TestTags
 import cn.qqtheme.pocketenv.shared.ui.components.ClearInputIcon
 import cn.qqtheme.pocketenv.shared.ui.components.CliLogView
@@ -202,167 +205,276 @@ private fun SourcePicker(
     var customSha256 by rememberSaveable { mutableStateOf("") }
     var customError by rememberSaveable { mutableStateOf(false) }
     var customShaError by rememberSaveable { mutableStateOf(false) }
+    var manualExpanded by rememberSaveable { mutableStateOf(false) }
 
-    SectionHeader(stringResource(R.string.project_mirror_pick_title))
+    // 开始测速后自动收起手动列表，避免测速面板旁堆叠整个选源列表
+    LaunchedEffect(state.speedTesting) { if (state.speedTesting) manualExpanded = false }
 
-    // 本地归档（重置后默认选它，不再联网）
-    if (local != null) {
+    if (state.speedTesting) {
+        SpeedTestPanel(state)
+        TextButton(
+            onClick = { manualExpanded = !manualExpanded },
+            modifier = Modifier.testTag(TestTags.INSTALL_MANUAL_SOURCE),
+        ) {
+            Text(
+                stringResource(
+                    if (manualExpanded) R.string.install_manual_source_collapse else R.string.install_manual_source_toggle,
+                ),
+            )
+        }
+        if (!manualExpanded && state.phase == InstallPhase.SOURCE) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(
+                    onClick = { callbacks.showCancelConfirm() },
+                    modifier = Modifier.testTag(TestTags.INSTALL_CANCEL),
+                ) { Text(stringResource(R.string.dialog_cancel), color = LocalPocketWarning.current) }
+            }
+        }
+    } else if (state.phase == InstallPhase.SOURCE && state.quickStart) {
+        ContentCard {
+            Text(
+                text = stringResource(R.string.install_quick_start_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                text = stringResource(R.string.install_quick_start_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+            Button(
+                onClick = callbacks::onAutoStartInstall,
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                        .testTag(TestTags.INSTALL_START),
+            ) { Text(stringResource(R.string.install_start_now)) }
+        }
+        TextButton(
+            onClick = { manualExpanded = !manualExpanded },
+            modifier = Modifier.testTag(TestTags.INSTALL_MANUAL_SOURCE),
+        ) {
+            Text(
+                stringResource(
+                    if (manualExpanded) R.string.install_manual_source_collapse else R.string.install_manual_source_toggle,
+                ),
+            )
+        }
+    }
+
+    val quickStartOnly = state.phase == InstallPhase.SOURCE && state.quickStart && !state.speedTesting && !manualExpanded
+    if (!quickStartOnly && (!state.speedTesting || manualExpanded)) {
+        SectionHeader(stringResource(R.string.project_mirror_pick_title))
+
+        // 本地归档（重置后默认选它，不再联网）
+        if (local != null) {
+            SourceCard(
+                label = stringResource(R.string.install_local_archive),
+                supporting = ByteSize.format(local.size),
+                selected = selected == RootfsDownloader.LOCAL,
+                tag = TestTags.SOURCE_LOCAL,
+                onClick = {
+                    selected = RootfsDownloader.LOCAL
+                    customError = false
+                },
+            )
+            SectionHeader(
+                title = stringResource(R.string.install_more_mirrors),
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+
+        // 推荐源
         SourceCard(
-            label = stringResource(R.string.install_local_archive),
-            supporting = ByteSize.format(local.size),
-            selected = selected == RootfsDownloader.LOCAL,
-            tag = TestTags.SOURCE_LOCAL,
+            label = sources[0].name(context),
+            supporting = stringResource(R.string.install_mirror_recommended),
+            selected = selected == 0,
+            tag = TestTags.source(0),
             onClick = {
-                selected = RootfsDownloader.LOCAL
+                selected = 0
                 customError = false
             },
         )
+
+        // 更多源
         SectionHeader(
             title = stringResource(R.string.install_more_mirrors),
             modifier = Modifier.padding(top = 8.dp),
         )
-    }
 
-    // 推荐源
-    SourceCard(
-        label = sources[0].name(context),
-        supporting = stringResource(R.string.install_mirror_recommended),
-        selected = selected == 0,
-        tag = TestTags.source(0),
-        onClick = {
-            selected = 0
-            customError = false
-        },
-    )
-
-    // 更多源
-    SectionHeader(
-        title = stringResource(R.string.install_more_mirrors),
-        modifier = Modifier.padding(top = 8.dp),
-    )
-
-    // 其余源
-    sources.drop(1).forEachIndexed { index, source ->
-        SourceCard(
-            label = source.name(context),
-            selected = selected == index + 1,
-            tag = TestTags.source(index + 1),
-            onClick = {
-                selected = index + 1
-                customError = false
-            },
-        )
-    }
-
-    // 自定义源
-    SourceCard(
-        label = stringResource(R.string.project_mirror_custom),
-        selected = selected == customIndex,
-        tag = TestTags.source(customIndex),
-        onClick = { selected = customIndex },
-    )
-
-    if (selected == customIndex) {
-        ContentCard {
-            Text(
-                text = stringResource(R.string.project_mirror_custom_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            PocketTextField(
-                value = customUrl,
-                onValueChange = {
-                    customUrl = it
+        // 其余源
+        sources.drop(1).forEachIndexed { index, source ->
+            SourceCard(
+                label = source.name(context),
+                selected = selected == index + 1,
+                tag = TestTags.source(index + 1),
+                onClick = {
+                    selected = index + 1
                     customError = false
                 },
-                placeholder = "https://…/ubuntu-base-24.04-base-arm64.tar.gz",
-                label = stringResource(R.string.project_mirror_custom_url_label),
-                isError = customError,
-                trailingIcon = {
-                    ClearInputIcon(customUrl) {
-                        customUrl = ""
-                        customError = false
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.INSTALL_CUSTOM_URL),
             )
-            if (customError) {
+        }
+
+        // 自定义源
+        SourceCard(
+            label = stringResource(R.string.project_mirror_custom),
+            selected = selected == customIndex,
+            tag = TestTags.source(customIndex),
+            onClick = { selected = customIndex },
+        )
+
+        if (selected == customIndex) {
+            ContentCard {
                 Text(
-                    text = stringResource(R.string.project_mirror_custom_required),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_ERROR),
-                )
-            }
-            PocketTextField(
-                value = customSha256,
-                onValueChange = {
-                    customSha256 = it
-                    customShaError = false
-                },
-                label = stringResource(R.string.project_mirror_custom_sha_label),
-                placeholder = stringResource(R.string.project_mirror_custom_sha_placeholder),
-                isError = customShaError,
-                trailingIcon = {
-                    ClearInputIcon(customSha256) {
-                        customSha256 = ""
-                        customShaError = false
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.INSTALL_CUSTOM_SHA),
-            )
-            if (customShaError) {
-                Text(
-                    text = stringResource(R.string.project_mirror_custom_sha_invalid),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_SHA_ERROR),
-                )
-            } else if (customSha256.isBlank()) {
-                Text(
-                    text = stringResource(R.string.project_mirror_custom_sha_warning),
+                    text = stringResource(R.string.project_mirror_custom_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_SHA_WARNING),
                 )
+                PocketTextField(
+                    value = customUrl,
+                    onValueChange = {
+                        customUrl = it
+                        customError = false
+                    },
+                    placeholder = "https://…/ubuntu-base-24.04-base-arm64.tar.gz",
+                    label = stringResource(R.string.project_mirror_custom_url_label),
+                    isError = customError,
+                    trailingIcon = {
+                        ClearInputIcon(customUrl) {
+                            customUrl = ""
+                            customError = false
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.INSTALL_CUSTOM_URL),
+                )
+                if (customError) {
+                    Text(
+                        text = stringResource(R.string.project_mirror_custom_required),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_ERROR),
+                    )
+                }
+                PocketTextField(
+                    value = customSha256,
+                    onValueChange = {
+                        customSha256 = it
+                        customShaError = false
+                    },
+                    label = stringResource(R.string.project_mirror_custom_sha_label),
+                    placeholder = stringResource(R.string.project_mirror_custom_sha_placeholder),
+                    isError = customShaError,
+                    trailingIcon = {
+                        ClearInputIcon(customSha256) {
+                            customSha256 = ""
+                            customShaError = false
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag(TestTags.INSTALL_CUSTOM_SHA),
+                )
+                if (customShaError) {
+                    Text(
+                        text = stringResource(R.string.project_mirror_custom_sha_invalid),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_SHA_ERROR),
+                    )
+                } else if (customSha256.isBlank()) {
+                    Text(
+                        text = stringResource(R.string.project_mirror_custom_sha_warning),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp).testTag(TestTags.INSTALL_CUSTOM_SHA_WARNING),
+                    )
+                }
+            }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            horizontalArrangement = Arrangement.End,
+        ) {
+            // 取消按钮只在 SOURCE 阶段显示，BACKUP 阶段不显示（因为已经开始了）
+            if (state.phase == InstallPhase.SOURCE) {
+                TextButton(
+                    onClick = {
+                        // 显示确认对话框
+                        callbacks.showCancelConfirm()
+                    },
+                    modifier = Modifier.testTag(TestTags.INSTALL_CANCEL),
+                ) { Text(stringResource(R.string.dialog_cancel), color = LocalPocketWarning.current) }
+            }
+            Button(
+                onClick = {
+                    if (selected == RootfsDownloader.LOCAL) {
+                        callbacks.onStartInstall(RootfsDownloader.LOCAL, "", "")
+                    } else if (selected == customIndex) {
+                        val url = customUrl.trim()
+                        val sha = customSha256.trim()
+                        when {
+                            url.isEmpty() -> customError = true
+                            sha.isNotEmpty() && !SHA256_HEX.matches(sha) -> customShaError = true
+                            else -> callbacks.onStartInstall(selected, url, sha)
+                        }
+                    } else {
+                        callbacks.onStartInstall(selected, "", "")
+                    }
+                },
+                modifier = Modifier.testTag(TestTags.INSTALL_NEXT),
+            ) { Text(stringResource(R.string.project_download_install)) }
+        }
+    }
+}
+
+/** 自动测速面板：逐源展示测速中/已测得速度/超时不可用。 */
+@Composable
+private fun SpeedTestPanel(state: InstallUiState) {
+    val context = LocalContext.current
+    val sources = RootfsDownloader.SOURCES
+    ContentCard(modifier = Modifier.testTag(TestTags.INSTALL_SPEED_TEST)) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                text = state.status.ifBlank { stringResource(R.string.install_speed_testing) },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            state.speedTestResults.keys.sorted().forEach { index ->
+                val source = sources.getOrNull(index) ?: return@forEach
+                val result = state.speedTestResults[index] ?: return@forEach
+                Row(
+                    modifier = Modifier.fillMaxWidth().testTag(TestTags.speedTest(index)),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(text = source.name(context), style = MaterialTheme.typography.bodyMedium)
+                    Text(
+                        text = speedTestText(result),
+                        style = MaterialTheme.typography.labelSmall,
+                        color =
+                            if (result.status == SpeedTestStatus.DONE) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
             }
         }
     }
-
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.End,
-    ) {
-        // 取消按钮只在 SOURCE 阶段显示，BACKUP 阶段不显示（因为已经开始了）
-        if (state.phase == InstallPhase.SOURCE) {
-            TextButton(
-                onClick = {
-                    // 显示确认对话框
-                    callbacks.showCancelConfirm()
-                },
-                modifier = Modifier.testTag(TestTags.INSTALL_CANCEL),
-            ) { Text(stringResource(R.string.dialog_cancel), color = LocalPocketWarning.current) }
-        }
-        Button(
-            onClick = {
-                if (selected == RootfsDownloader.LOCAL) {
-                    callbacks.onStartInstall(RootfsDownloader.LOCAL, "", "")
-                } else if (selected == customIndex) {
-                    val url = customUrl.trim()
-                    val sha = customSha256.trim()
-                    when {
-                        url.isEmpty() -> customError = true
-                        sha.isNotEmpty() && !SHA256_HEX.matches(sha) -> customShaError = true
-                        else -> callbacks.onStartInstall(selected, url, sha)
-                    }
-                } else {
-                    callbacks.onStartInstall(selected, "", "")
-                }
-            },
-            modifier = Modifier.testTag(TestTags.INSTALL_NEXT),
-        ) { Text(stringResource(R.string.project_download_install)) }
-    }
 }
+
+/** 单个镜像源的测速状态文案。 */
+@Composable
+private fun speedTestText(result: SpeedTestResult): String =
+    when (result.status) {
+        SpeedTestStatus.WAITING -> stringResource(R.string.install_speed_test_waiting)
+        SpeedTestStatus.TESTING -> stringResource(R.string.install_speed_test_testing)
+        SpeedTestStatus.DONE -> stringResource(R.string.install_speed_test_done, ByteSize.format(result.bytesPerSec))
+        SpeedTestStatus.FAILED -> stringResource(R.string.install_speed_test_failed)
+    }
 
 /** rootfs 就绪后选择 APT 源：后续常用工具与系统更新都走这里。 */
 @Composable
