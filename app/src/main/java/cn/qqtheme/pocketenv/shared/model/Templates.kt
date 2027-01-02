@@ -49,7 +49,7 @@ class Templates private constructor() {
         /** 合法项目名：字母/数字开头，只含字母数字与 . _ -。 */
         private val NAME = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
-        /** HyperFrames 可执行文件名（全局 npm 工具，设置页「超级帧渲染」安装）。 */
+        /** HyperFrames 可执行文件名（全局 npm 工具，设置页「超帧视频渲染」安装）。 */
         const val HYPERFRAMES_BIN = "hyperframes"
 
         /** HyperFrames 新建项目的默认目录名。 */
