@@ -79,6 +79,12 @@ class ProjectViewModel(
     @JvmField
     var storage: StorageBridge = StorageBridge(application)
 
+    /** 未持久化备份检查是否进行中：防止进入工作台时重复扫描。 */
+    internal var backupCheckRunning = false
+
+    /** 备份持久保存/删除操作是否进行中：防止重复点击。 */
+    internal var backupActionRunning = false
+
     /** 与终端页共用的 Git 协调器：统一仓库读取、校验与弹窗数据构造。 */
     internal val git: GitCoordinator by lazy { GitCoordinator { repository } }
 

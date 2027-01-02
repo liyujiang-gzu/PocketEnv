@@ -118,6 +118,25 @@
     <string name="project_git_undo_title">撤销该提交？</string>
     <string name="project_git_undo_message">分支将退回提交 %1$s 之前，其改动保留为工作区未提交更改。</string>
     <string name="project_git_undo_done">提交已撤销</string>
+    <!-- 项目工作台：未持久化备份提示 -->
+    <string name="project_local_backups_title">有备份尚未持久化</string>
+    <string name="project_local_backups_message">以下备份仅保存在应用专属目录，卸载应用或清除数据会丢失。可持久保存到公共 Download/backups，或删除备份。</string>
+    <string name="project_local_backup_kind_ubuntu">Ubuntu 环境备份</string>
+    <string name="project_local_backup_kind_rootfs">Ubuntu 根文件系统</string>
+    <string name="project_local_backup_kind_project">项目导出备份</string>
+    <string name="project_local_backup_hash">hash：%1$s</string>
+    <string name="project_local_backup_time">时间：%1$s</string>
+    <string name="project_local_backup_size">大小：%1$s</string>
+    <string name="project_local_backup_save">持久保存</string>
+    <string name="project_local_backup_delete">删除备份</string>
+    <string name="project_local_backup_later">稍后处理</string>
+    <string name="project_local_backup_saved">已持久保存：%1$s</string>
+    <string name="project_local_backup_save_failed">持久保存失败：%1$s</string>
+    <string name="project_local_backup_deleted">已删除备份：%1$s</string>
+    <string name="project_local_backup_delete_failed">删除失败：%1$s</string>
+    <string name="project_local_backup_delete_title">删除备份？</string>
+    <string name="project_local_backup_delete_message">将删除应用内备份「%1$s」及其校验文件，删除后无法恢复。</string>
+    <string name="project_local_backup_delete_confirm">删除</string>
     <string name="project_open_with">打开方式</string>
     <string name="project_open_with_format">使用 %1$s 打开</string>
     <string name="project_action_delete">删除项目</string>

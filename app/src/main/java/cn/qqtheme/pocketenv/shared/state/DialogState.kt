@@ -247,6 +247,25 @@ sealed interface DialogState {
         val undoLabel: String = "",
     ) : DialogState
 
+    /** 未持久化的本地备份列表：逐文件展示元数据并提供「持久保存」「删除备份」操作。 */
+    data class LocalBackups(
+        val title: String,
+        val message: String,
+        val items: List<LocalBackupItem>,
+        val saveLabel: String,
+        val deleteLabel: String,
+        val dismissLabel: String? = null,
+    ) : DialogState
+
+    data class LocalBackupItem(
+        val id: String,
+        val name: String,
+        val category: String,
+        val hash: String,
+        val time: String,
+        val size: String,
+    )
+
     data class GitLogItem(
         val hash: String,
         val subject: String,

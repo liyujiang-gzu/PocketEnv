@@ -46,6 +46,46 @@ object BackupPaths {
     /** guest 脚本里待替换的备份目录占位符。 */
     const val BACKUP_DIR_TOKEN = "@UBOX_BACKUP_DIR@"
 
+    /** 增量备份文件名前缀（与 ubox-backup 输出契约一致）。 */
+    const val INCREMENTAL_PREFIX = "ubuntu-delta-"
+
+    /** 增量备份归档后缀。 */
+    const val INCREMENTAL_SUFFIX = ".tar.gz"
+
+    /** 增量备份校验文件后缀（sha256sum 旁文件）。 */
+    const val CHECKSUM_SUFFIX = ".sha256"
+
+    /** Ubuntu 根文件系统归档文件名。 */
+    const val ROOTFS_NAME = "rootfs.tar.gz"
+
+    /** 备份文件名内的时间戳格式（与 ubox-backup 输出契约一致）。 */
+    private const val BACKUP_STAMP_PATTERN = "yyyyMMdd-HHmmss"
+
+    private val BACKUP_STAMP_REGEX =
+        Regex(
+            "^${Regex.escape(INCREMENTAL_PREFIX)}(\\d{8}-\\d{6})${Regex.escape(INCREMENTAL_SUFFIX)}$",
+            RegexOption.IGNORE_CASE,
+        )
+
+    private val BACKUP_STAMP_FORMATTER =
+        java.time.format.DateTimeFormatter
+            .ofPattern(BACKUP_STAMP_PATTERN)
+
+    /** 是否为本应用生成的增量备份归档。 */
+    fun isIncrementalBackup(name: String): Boolean = name.startsWith(INCREMENTAL_PREFIX) && name.endsWith(INCREMENTAL_SUFFIX, ignoreCase = true)
+
+    /** 从增量备份文件名解析备份时间（毫秒）；命名不符合契约返回 null。 */
+    fun backupTimestamp(name: String): Long? {
+        val stamp = BACKUP_STAMP_REGEX.find(name)?.groupValues?.get(1) ?: return null
+        return runCatching {
+            java.time.LocalDateTime
+                .parse(stamp, BACKUP_STAMP_FORMATTER)
+                .atZone(java.time.ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        }.getOrNull()
+    }
+
     /** 应用专属存储下承载 guest `/sdcard` 的本地备份目录。 */
     fun localDir(guestRoot: File): File = File(guestRoot, RELATIVE_DIR)
 

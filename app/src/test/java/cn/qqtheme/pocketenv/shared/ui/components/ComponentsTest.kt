@@ -113,6 +113,52 @@ class ComponentsTest {
     }
 
     @Test
+    fun 本地备份弹窗展示元数据并回传逐文件操作() {
+        val events = mutableListOf<DialogEvent>()
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.LocalBackups(
+                        title = "有 Ubuntu 备份尚未持久化",
+                        message = "仅保存在应用专属目录",
+                        items =
+                            listOf(
+                                DialogState.LocalBackupItem(
+                                    id = "ubuntu-delta-20260101-120000.tar.gz",
+                                    name = "ubuntu-delta-20260101-120000.tar.gz",
+                                    category = "Ubuntu 环境备份",
+                                    hash = "hash：abc",
+                                    time = "时间：2026-01-01 12:00:00",
+                                    size = "大小：1.0 MB",
+                                ),
+                            ),
+                        saveLabel = "持久保存",
+                        deleteLabel = "删除备份",
+                        dismissLabel = "稍后处理",
+                    ),
+                    onEvent = { events += it },
+                )
+            }
+        }
+        compose.onNodeWithText("ubuntu-delta-20260101-120000.tar.gz").assertIsDisplayed()
+        compose.onNodeWithText("Ubuntu 环境备份").assertIsDisplayed()
+        compose.onNodeWithText("hash：abc").assertIsDisplayed()
+        compose.onNodeWithText("时间：2026-01-01 12:00:00").assertIsDisplayed()
+        compose.onNodeWithText("大小：1.0 MB").assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.localBackupSave("ubuntu-delta-20260101-120000.tar.gz")).performClick()
+        compose.onNodeWithTag(TestTags.localBackupDelete("ubuntu-delta-20260101-120000.tar.gz")).performClick()
+        compose.onNodeWithText("稍后处理").performClick()
+        assertEquals(
+            listOf(
+                DialogEvent.LocalBackupSaveClicked("ubuntu-delta-20260101-120000.tar.gz"),
+                DialogEvent.LocalBackupDeleteClicked("ubuntu-delta-20260101-120000.tar.gz"),
+                DialogEvent.Dismiss,
+            ),
+            events,
+        )
+    }
+
+    @Test
     fun 输入弹窗返回输入文本() {
         var value: String? = null
         compose.setContent {

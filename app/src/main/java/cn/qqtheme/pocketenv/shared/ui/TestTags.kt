@@ -234,6 +234,12 @@ object TestTags {
     /** 历史记录列表行的「撤销」按钮（仅未推送顶行）：按提交短 hash 定位。 */
     fun gitLogUndo(hash: String) = "git_log_undo_$hash"
 
+    fun localBackupItem(name: String) = "local_backup_item_$name"
+
+    fun localBackupSave(name: String) = "local_backup_save_$name"
+
+    fun localBackupDelete(name: String) = "local_backup_delete_$name"
+
     fun dialogFieldOption(
         index: Int,
         optionIndex: Int,

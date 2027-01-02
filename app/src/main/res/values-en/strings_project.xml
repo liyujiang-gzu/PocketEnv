@@ -118,6 +118,25 @@
     <string name="project_git_undo_title">Undo this commit?</string>
     <string name="project_git_undo_message">The branch moves back to before %1$s; its changes stay as uncommitted worktree changes.</string>
     <string name="project_git_undo_done">Commit undone</string>
+    <!-- 项目工作台：未持久化备份提示 -->
+    <string name="project_local_backups_title">Backups not yet persisted</string>
+    <string name="project_local_backups_message">The backups below are only stored in the app-specific directory and will be lost if the app is uninstalled or its data is cleared. Persist them to public Download/backups or delete them.</string>
+    <string name="project_local_backup_kind_ubuntu">Ubuntu environment backup</string>
+    <string name="project_local_backup_kind_rootfs">Ubuntu root filesystem</string>
+    <string name="project_local_backup_kind_project">Project export backup</string>
+    <string name="project_local_backup_hash">hash: %1$s</string>
+    <string name="project_local_backup_time">Time: %1$s</string>
+    <string name="project_local_backup_size">Size: %1$s</string>
+    <string name="project_local_backup_save">Persist</string>
+    <string name="project_local_backup_delete">Delete backup</string>
+    <string name="project_local_backup_later">Later</string>
+    <string name="project_local_backup_saved">Persisted: %1$s</string>
+    <string name="project_local_backup_save_failed">Failed to persist: %1$s</string>
+    <string name="project_local_backup_deleted">Deleted backup: %1$s</string>
+    <string name="project_local_backup_delete_failed">Delete failed: %1$s</string>
+    <string name="project_local_backup_delete_title">Delete backup?</string>
+    <string name="project_local_backup_delete_message">The in-app backup “%1$s” and its checksum file will be deleted. This cannot be undone.</string>
+    <string name="project_local_backup_delete_confirm">Delete</string>
     <string name="project_open_with">Open with</string>
     <string name="project_open_with_format">Open with %1$s</string>
     <string name="project_action_delete">Delete project</string>

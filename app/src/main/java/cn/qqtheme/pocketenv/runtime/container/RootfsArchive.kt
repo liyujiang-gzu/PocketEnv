@@ -95,6 +95,6 @@ class RootfsArchive(
 
     companion object {
         /** 本地 rootfs 归档文件名。 */
-        const val FILE_NAME = "rootfs.tar.gz"
+        const val FILE_NAME = BackupPaths.ROOTFS_NAME
     }
 }

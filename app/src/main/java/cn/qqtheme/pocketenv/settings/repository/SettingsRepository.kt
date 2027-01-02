@@ -418,11 +418,11 @@ open class SettingsRepository(
 
     companion object {
         /** 增量备份文件名前缀。 */
-        private const val INCREMENTAL_PREFIX = "ubuntu-delta-"
+        private const val INCREMENTAL_PREFIX = BackupPaths.INCREMENTAL_PREFIX
 
         /** 是否为本应用生成的增量备份归档。 */
         @JvmStatic
-        fun isIncrementalBackup(name: String): Boolean = name.startsWith(INCREMENTAL_PREFIX) && name.endsWith(".tar.gz", ignoreCase = true)
+        fun isIncrementalBackup(name: String): Boolean = BackupPaths.isIncrementalBackup(name)
 
         private const val AUTHORITY_EXTERNAL = "com.android.externalstorage.documents"
         private const val AUTHORITY_DOWNLOADS = "com.android.providers.downloads.documents"

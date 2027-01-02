@@ -127,4 +127,14 @@ sealed interface DialogEvent {
     data class GitLogUndoClicked(
         val hash: String,
     ) : DialogEvent
+
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.LocalBackups] 点击某条备份的「持久保存」。 */
+    data class LocalBackupSaveClicked(
+        val name: String,
+    ) : DialogEvent
+
+    /** [cn.qqtheme.pocketenv.shared.state.DialogState.LocalBackups] 点击某条备份的「删除备份」。 */
+    data class LocalBackupDeleteClicked(
+        val name: String,
+    ) : DialogEvent
 }
