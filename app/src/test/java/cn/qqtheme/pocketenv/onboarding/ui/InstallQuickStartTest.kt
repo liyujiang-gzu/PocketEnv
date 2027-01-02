@@ -85,9 +85,9 @@ class InstallQuickStartTest {
     }
 
     @Test
-    fun 快捷开始展示文案与开始按钮并点击触发自动安装() {
+    fun `Given 快捷开始可用 When 展示并点击开始 Then 触发自动安装且默认收起选源列表`() {
         val callbacks = RecordingCallbacks()
-        val state = InstallUiState().apply { quickStart = true }
+        val state = InstallUiState().apply { speedTestState.quickStart = true }
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 InstallScreen(state = state, callbacks = callbacks)
@@ -95,14 +95,14 @@ class InstallQuickStartTest {
         }
 
         compose.onNodeWithTag(TestTags.INSTALL_START).assertIsDisplayed().performClick()
-        assertTrue(callbacks.autoStarted)
+        assertTrue("点击开始按钮应触发自动安装", callbacks.autoStarted)
         compose.onNodeWithTag(TestTags.source(0)).assertDoesNotExist()
     }
 
     @Test
-    fun 手动选择下载源可展开完整选源列表() {
+    fun `Given 快捷开始可用 When 点击手动选源 Then 展开完整选源列表`() {
         val callbacks = RecordingCallbacks()
-        val state = InstallUiState().apply { quickStart = true }
+        val state = InstallUiState().apply { speedTestState.quickStart = true }
         compose.setContent {
             PocketEnvTheme(useDynamicColor = false) {
                 InstallScreen(state = state, callbacks = callbacks)
@@ -115,14 +115,14 @@ class InstallQuickStartTest {
     }
 
     @Test
-    fun 测速面板仅展示已写入的国内源状态() {
+    fun `Given 正在测速 When 展示测速面板 Then 仅展示已写入的国内源状态`() {
         val callbacks = RecordingCallbacks()
         val state =
             InstallUiState().apply {
-                quickStart = true
-                speedTesting = true
+                speedTestState.quickStart = true
+                speedTestState.speedTesting = true
                 status = "正在测速"
-                speedTestResults =
+                speedTestState.speedTestResults =
                     mapOf(
                         0 to SpeedTestResult(SpeedTestStatus.DONE, 2048L),
                         1 to SpeedTestResult(SpeedTestStatus.TESTING),

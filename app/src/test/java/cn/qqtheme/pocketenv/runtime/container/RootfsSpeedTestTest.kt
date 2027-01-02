@@ -18,19 +18,19 @@ import org.junit.Test
 /** 镜像测速结果排序与下载尝试顺序：最快的国内源首选，其余按测速序兜底。 */
 class RootfsSpeedTestTest {
     @Test
-    fun `国内源按测速降序排名且失败排后保持原顺序`() {
+    fun `Given 国内源测速结果 When 排名 Then 按速度降序且失败排后保持原顺序`() {
         val rank = RootfsDownloader.rankMirrors(listOf(100L, null, 300L, 200L, null, 50L), 6)
-        assertEquals(listOf(2, 3, 0, 5, 1, 4), rank)
+        assertEquals("应按测速降序且失败源保持原顺序排后", listOf(2, 3, 0, 5, 1, 4), rank)
     }
 
     @Test
-    fun `全部测速失败时保持内置顺序`() {
+    fun `Given 全部测速失败 When 排名 Then 保持内置顺序`() {
         val rank = RootfsDownloader.rankMirrors(listOf(null, null, null, null, null, null), 6)
-        assertEquals(listOf(0, 1, 2, 3, 4, 5), rank)
+        assertEquals("全部失败时应保持内置顺序", listOf(0, 1, 2, 3, 4, 5), rank)
     }
 
     @Test
-    fun `attempts按测速顺序补齐其余源且首选不重复`() {
+    fun `Given 首选源与测速顺序 When 生成尝试链 Then 其余源按序补齐且首选不重复`() {
         val sources = Array(4) { index -> RootfsDownloader.Source(0, "url$index", "sha$index") }
         val attempts =
             RootfsDownloader.attempts(
@@ -40,11 +40,15 @@ class RootfsSpeedTestTest {
                 sources = sources,
                 mirrorOrder = listOf(2, 0, 3, 1),
             )
-        assertEquals(listOf("url2", "url0", "url3", "url1"), attempts.map { it.url })
+        assertEquals(
+            "首选源应在前，其余源按测速顺序补齐且不重复",
+            listOf("url2", "url0", "url3", "url1"),
+            attempts.map { it.url },
+        )
     }
 
     @Test
-    fun `自定义地址仍优先于测速顺序`() {
+    fun `Given 自定义地址与测速顺序 When 生成尝试链 Then 自定义地址优先`() {
         val sources = Array(3) { index -> RootfsDownloader.Source(0, "url$index", "sha$index") }
         val attempts =
             RootfsDownloader.attempts(
@@ -55,6 +59,7 @@ class RootfsSpeedTestTest {
                 mirrorOrder = listOf(1, 2, 0),
             )
         assertEquals(
+            "自定义地址应排在最前，其后按首选源与测速顺序补齐",
             listOf("https://example.com/custom.tar.gz", "url1", "url2", "url0"),
             attempts.map { it.url },
         )

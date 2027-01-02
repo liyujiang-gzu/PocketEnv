@@ -81,20 +81,8 @@ class InstallUiState {
     /** 预计剩余秒数；速度未知时为 -1。 */
     var etaSeconds by mutableLongStateOf(-1L)
 
-    /** 首启自动测速选源中：仍在 SOURCE 阶段，但展示各源测速进度。 */
-    var speedTesting by mutableStateOf(false)
-
-    /** 选源页是否展示「文案 + 开始」快捷入口（进入安装流程时开启）。 */
-    var quickStart by mutableStateOf(false)
-
-    /** 各内置源测速结果（key 为内置下载源下标）。 */
-    var speedTestResults by mutableStateOf<Map<Int, SpeedTestResult>>(emptyMap())
-
-    /** 测速后确定的下载尝试顺序（国内源按速度降序，官方源兜底）；空表示未测速。 */
-    var sourceOrder by mutableStateOf<List<Int>>(emptyList())
-
-    /** 当前下载源展示名（用于下载状态文案）；空表示未指定。 */
-    var sourceName by mutableStateOf("")
+    /** 首启测速与选源状态。 */
+    val speedTestState = SpeedTestState()
 
     /** 权限步骤：是否已忽略电池优化。 */
     var batteryGranted by mutableStateOf(false)
@@ -127,6 +115,24 @@ class InstallUiState {
         /** 默认推荐的编程智能体 id（curl 类，不依赖 node）。 */
         const val DEFAULT_AGENT = "opencode"
     }
+}
+
+/** 选源测速与快捷开始状态。 */
+class SpeedTestState {
+    /** 首启自动测速选源中：仍在 SOURCE 阶段，但展示各源测速进度。 */
+    var speedTesting by mutableStateOf(false)
+
+    /** 选源页是否展示「文案 + 开始」快捷入口（进入安装流程时开启）。 */
+    var quickStart by mutableStateOf(false)
+
+    /** 各内置源测速结果（key 为内置下载源下标）。 */
+    var speedTestResults by mutableStateOf<Map<Int, SpeedTestResult>>(emptyMap())
+
+    /** 测速后确定的下载尝试顺序（国内源按速度降序，官方源兜底）；空表示未测速。 */
+    var sourceOrder by mutableStateOf<List<Int>>(emptyList())
+
+    /** 当前下载源展示名（用于下载状态文案）；空表示未指定。 */
+    var sourceName by mutableStateOf("")
 }
 
 /** 单个镜像源的测速状态。 */

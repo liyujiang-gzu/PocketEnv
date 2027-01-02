@@ -38,6 +38,8 @@ import java.security.NoSuchAlgorithmException
 class RootfsDownloader(
     context: Context,
     private val archive: RootfsArchive = RootfsArchive(context),
+    /** 测速探针：默认使用 DefaultSpeedProbe；测试可注入 fake。 */
+    val speedProbe: SpeedProbe = DefaultSpeedProbe(),
 ) {
     /** 下载进度回调：done/total 为当前已下载字节数与 tarball 总大小。 */
     fun interface Progress {
@@ -115,57 +117,6 @@ class RootfsDownloader(
 
         private const val CONNECT_TIMEOUT_MS = 15_000
         private const val READ_TIMEOUT_MS = 30_000
-
-        /** 自动测速时每个源采样的最大字节数（Range 请求前 256KB）。 */
-        internal const val SPEED_TEST_SAMPLE_BYTES = 256 * 1024
-
-        /** 自动测速单源连接/读取超时（毫秒）；超时视为该源不可用。 */
-        internal const val SPEED_TEST_TIMEOUT_MS = 2_500
-
-        /**
-         * 对单个下载源做轻量测速：Range GET 采样前 [sampleBytes] 字节并返回估算吞吐（字节/秒）；
-         * 连接失败、超时或响应异常时返回 null。
-         */
-        internal fun measureSpeed(
-            url: String,
-            sampleBytes: Int = SPEED_TEST_SAMPLE_BYTES,
-            timeoutMs: Int = SPEED_TEST_TIMEOUT_MS,
-        ): Long? {
-            if (sampleBytes <= 0 || timeoutMs <= 0) return null
-            var connection: HttpURLConnection? = null
-            val startNs = System.nanoTime()
-            return try {
-                connection =
-                    (URL(url).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = timeoutMs
-                        readTimeout = timeoutMs
-                        instanceFollowRedirects = true
-                        setRequestProperty("User-Agent", "PocketEnv-rootfs")
-                        // 禁用压缩，避免把解压后字节数当网速，各镜像口径一致
-                        setRequestProperty("Accept-Encoding", "identity")
-                        setRequestProperty("Range", "bytes=0-${sampleBytes - 1}")
-                    }
-                val code = connection.responseCode
-                if (code != HttpURLConnection.HTTP_OK && code != HttpURLConnection.HTTP_PARTIAL) {
-                    return null
-                }
-                var read = 0
-                BufferedInputStream(connection.inputStream, 8 * 1024).use { input ->
-                    val buffer = ByteArray(8 * 1024)
-                    while (read < sampleBytes) {
-                        val n = input.read(buffer, 0, minOf(buffer.size, sampleBytes - read))
-                        if (n == -1) break
-                        read += n
-                    }
-                }
-                val elapsedNs = System.nanoTime() - startNs
-                if (read <= 0 || elapsedNs <= 0) null else read.toLong() * 1_000_000_000L / elapsedNs
-            } catch (error: Exception) {
-                null
-            } finally {
-                connection?.disconnect()
-            }
-        }
 
         /**
          * 国内镜像按测速结果降序排序：测出速度的在前（快者优先），未测出（null）的排后

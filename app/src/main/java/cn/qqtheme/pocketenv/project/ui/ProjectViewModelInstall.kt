@@ -39,9 +39,9 @@ fun ProjectViewModel.install(
     customSha256: String,
 ) {
     val app = getApplication<Application>()
-    val sourceOrder = installUi.sourceOrder
+    val sourceOrder = installUi.speedTestState.sourceOrder
     installUi.phase = InstallPhase.RUNNING
-    installUi.speedTesting = false
+    installUi.speedTestState.speedTesting = false
     installUi.indeterminate = false
     installUi.status = app.getString(R.string.project_preparing_download)
     installUi.progress = 0f
@@ -64,7 +64,7 @@ fun ProjectViewModel.install(
                         onAttempt = { name ->
                             // 下载源可能回退到下一个镜像：状态文案跟随实际使用的源
                             postToMain {
-                                installUi.sourceName = name
+                                installUi.speedTestState.sourceName = name
                                 installUi.status =
                                     if (name.isBlank()) {
                                         app.getString(R.string.project_rootfs_downloading)

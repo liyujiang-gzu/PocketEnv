@@ -208,9 +208,9 @@ private fun SourcePicker(
     var manualExpanded by rememberSaveable { mutableStateOf(false) }
 
     // 开始测速后自动收起手动列表，避免测速面板旁堆叠整个选源列表
-    LaunchedEffect(state.speedTesting) { if (state.speedTesting) manualExpanded = false }
+    LaunchedEffect(state.speedTestState.speedTesting) { if (state.speedTestState.speedTesting) manualExpanded = false }
 
-    if (state.speedTesting) {
+    if (state.speedTestState.speedTesting) {
         SpeedTestPanel(state)
         TextButton(
             onClick = { manualExpanded = !manualExpanded },
@@ -233,7 +233,7 @@ private fun SourcePicker(
                 ) { Text(stringResource(R.string.dialog_cancel), color = LocalPocketWarning.current) }
             }
         }
-    } else if (state.phase == InstallPhase.SOURCE && state.quickStart) {
+    } else if (state.phase == InstallPhase.SOURCE && state.speedTestState.quickStart) {
         ContentCard {
             Text(
                 text = stringResource(R.string.install_quick_start_title),
@@ -266,8 +266,8 @@ private fun SourcePicker(
         }
     }
 
-    val quickStartOnly = state.phase == InstallPhase.SOURCE && state.quickStart && !state.speedTesting && !manualExpanded
-    if (!quickStartOnly && (!state.speedTesting || manualExpanded)) {
+    val quickStartOnly = state.phase == InstallPhase.SOURCE && state.speedTestState.quickStart && !state.speedTestState.speedTesting && !manualExpanded
+    if (!quickStartOnly && (!state.speedTestState.speedTesting || manualExpanded)) {
         SectionHeader(stringResource(R.string.project_mirror_pick_title))
 
         // 本地归档（重置后默认选它，不再联网）
@@ -289,35 +289,24 @@ private fun SourcePicker(
         }
 
         // 推荐源
-        SourceCard(
-            label = sources[0].name(context),
-            supporting = stringResource(R.string.install_mirror_recommended),
+        RecommendedSourceCard(
+            source = sources[0],
             selected = selected == 0,
-            tag = TestTags.source(0),
             onClick = {
                 selected = 0
                 customError = false
             },
         )
 
-        // 更多源
-        SectionHeader(
-            title = stringResource(R.string.install_more_mirrors),
-            modifier = Modifier.padding(top = 8.dp),
+        // 其余内置源
+        OtherSourcesSection(
+            sources = sources,
+            selected = selected,
+            onSelect = {
+                selected = it
+                customError = false
+            },
         )
-
-        // 其余源
-        sources.drop(1).forEachIndexed { index, source ->
-            SourceCard(
-                label = source.name(context),
-                selected = selected == index + 1,
-                tag = TestTags.source(index + 1),
-                onClick = {
-                    selected = index + 1
-                    customError = false
-                },
-            )
-        }
 
         // 自定义源
         SourceCard(
@@ -430,6 +419,45 @@ private fun SourcePicker(
     }
 }
 
+/** 推荐镜像源卡片。 */
+@Composable
+private fun RecommendedSourceCard(
+    source: RootfsDownloader.Source,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    SourceCard(
+        label = source.name(context),
+        supporting = stringResource(R.string.install_mirror_recommended),
+        selected = selected,
+        tag = TestTags.source(0),
+        onClick = onClick,
+    )
+}
+
+/** 其余内置镜像源列表。 */
+@Composable
+private fun OtherSourcesSection(
+    sources: Array<RootfsDownloader.Source>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+) {
+    val context = LocalContext.current
+    SectionHeader(
+        title = stringResource(R.string.install_more_mirrors),
+        modifier = Modifier.padding(top = 8.dp),
+    )
+    sources.drop(1).forEachIndexed { index, source ->
+        SourceCard(
+            label = source.name(context),
+            selected = selected == index + 1,
+            tag = TestTags.source(index + 1),
+            onClick = { onSelect(index + 1) },
+        )
+    }
+}
+
 /** 自动测速面板：逐源展示测速中/已测得速度/超时不可用。 */
 @Composable
 private fun SpeedTestPanel(state: InstallUiState) {
@@ -441,9 +469,9 @@ private fun SpeedTestPanel(state: InstallUiState) {
                 text = state.status.ifBlank { stringResource(R.string.install_speed_testing) },
                 style = MaterialTheme.typography.bodyMedium,
             )
-            state.speedTestResults.keys.sorted().forEach { index ->
+            state.speedTestState.speedTestResults.keys.sorted().forEach { index ->
                 val source = sources.getOrNull(index) ?: return@forEach
-                val result = state.speedTestResults[index] ?: return@forEach
+                val result = state.speedTestState.speedTestResults[index] ?: return@forEach
                 Row(
                     modifier = Modifier.fillMaxWidth().testTag(TestTags.speedTest(index)),
                     horizontalArrangement = Arrangement.SpaceBetween,
