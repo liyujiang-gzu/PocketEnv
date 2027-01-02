@@ -167,8 +167,9 @@ class SkillPacks private constructor() {
         /** 下载最新 SKILL.md 覆盖到通用技能目录；安装与更新共用。 */
         private fun complianceDownloadCommand(language: String?): String {
             val url = if (language != null && language.startsWith("zh")) COMPLIANCE_REVIEW_GITEE_URL else COMPLIANCE_REVIEW_GITHUB_URL
-            return "mkdir -p \"\$HOME/.agents/skills/$COMPLIANCE_REVIEW_ID\" && curl -fsSL " +
-                url + " -o \"\$HOME/.agents/skills/$COMPLIANCE_REVIEW_ID/SKILL.md\""
+            val dir = "\$HOME/.agents/skills/$COMPLIANCE_REVIEW_ID"
+            return "echo '==> 即将开始安装 $COMPLIANCE_REVIEW_ID' && mkdir -p \"$dir\" && curl -fsSL " +
+                url + " -o \"$dir/SKILL.md\" && echo '==> $COMPLIANCE_REVIEW_ID 安装完成'"
         }
 
         private fun npxCommand(id: String): String =
