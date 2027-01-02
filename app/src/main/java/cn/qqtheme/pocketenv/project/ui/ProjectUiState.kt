@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import cn.qqtheme.pocketenv.acp.AgentTurnEvent
+import cn.qqtheme.pocketenv.project.model.DispatchTask
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitWorkspaceDir
 import cn.qqtheme.pocketenv.shared.model.Projects
@@ -32,14 +33,6 @@ enum class AgentLoadState { LOADING, DONE, FAILED }
 /** PADE 工作台底部标签：项目 / 派活 / 任务 / 我的。 */
 enum class ProjectTab { PROJECT, DISPATCH, TASKS, MINE }
 
-/** 任务分组：对齐 PADE 任务页原型的四组。 */
-enum class TaskGroup {
-    WAIT,
-    REVIEW,
-    RUN,
-    DONE,
-}
-
 /** 任务筛选：全部或按分组筛选。 */
 enum class TaskFilter {
     ALL,
@@ -48,24 +41,6 @@ enum class TaskFilter {
     RUN,
     DONE,
 }
-
-/** 任务卡片与详情的数据快照（内存态，由派活状态机实时更新）。 */
-data class DispatchTask(
-    val id: String,
-    val title: String,
-    val task: String,
-    val projectName: String,
-    val agentId: String,
-    val agentName: String,
-    val workflow: String,
-    val branch: String,
-    val baseBranch: String,
-    val worktreeDir: String,
-    val group: TaskGroup,
-    val events: List<AgentTurnEvent> = emptyList(),
-    val error: String? = null,
-    val stopped: Boolean = false,
-)
 
 /**
  * 派活（ACP）状态：选中的项目与智能体、任务描述、当前回合的事件流。

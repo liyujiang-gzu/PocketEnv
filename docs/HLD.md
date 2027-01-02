@@ -50,7 +50,7 @@ cn.qqtheme.pocketenv
 │   ├── util/              #   Prefs/Io/AndroidCompat/ToGuestPath
 │   └── ui/                #   非组件辅助：MirrorUi/ToolboxUi/AnsiText/TerminalSupport/TestTags；
 │                          #   components/（Compose 组件）+ snackbar/（全局瞬时反馈）+ theme/（Material3 主题）
-├── project/  ui/ repository/      # 项目台/模板/Git（repository 实现 api.GitApi）
+├── project/  ui/ model/ repository/ store/  # 项目台/模板/Git；model 放派活任务模型，store 为 Room 持久化
 ├── terminal/ ui/                  # 终端/SSH（ui 含 TerminalController/ViewModel/TerminalSessionRouter）
 ├── settings/ ui/ repository/      # 设置/软件源/许可/关于（ui 含 Controller/ViewModel/SshSection/license）
 ├── onboarding/ ui/ repository/    # 首次安装/同意（ViewModel 实现 api.InstallFlowApi）
@@ -66,7 +66,7 @@ cn.qqtheme.pocketenv
 ```
 
 - **层间隔离**：settings 经 `SshApi`、terminal 经 `GitApi` 访问能力，不直接依赖对方的 repository/service 具体类；项目台经 `InstallFlowApi` 使用 first-run 安装向导能力，不直接依赖 onboarding 的 ViewModel。`UbuntuProcess` 以 `GuestScriptApi` 供各 repository 使用。跨 feature 能力经 `api` 接口解耦；项目台与终端的会话标签/路径拼接/Git 管理流程下沉到 `shared`（`TerminalSupport`/`ToGuestPath`/`GitCoordinator`）。终端服务的启动、绑定、解绑与 `LocalBinder` 解包只在宿主（`AppHost`/`MainActivity`）发生，`TerminalController` 经 `host.startTerminalService()`/`terminalServiceConnection` 只消费 `TerminalSessionApi`；退出/重启经 `AppHost.terminalSessionApi` 取得接口。
-- **model 集中** `shared/model`：纯数据 + 纯函数、无 Android 依赖，被多 feature 复用；软件源/下载源标签用 `labelKey: String`，由 `shared/ui/MirrorUi` 映射到资源。
+- **model 集中** `shared/model`：纯数据 + 纯函数、无 Android 依赖，被多 feature 复用；单个 feature 专属的纯模型放在 feature 的 `model` 包（如 `project/model/DispatchTask`），避免持久化或 UI 包反向承载领域模型；软件源/下载源标签用 `labelKey: String`，由 `shared/ui/MirrorUi` 映射到资源。
 - **state 集中** `shared/state`：`DialogState`/`DialogEvent` 与首次安装的 `InstallUiState`/`InstallPhase`/`InstallCallbacks`，供各 feature 共享，避免底层反向依赖 UI。
 - **ui 分层**：`shared/ui` 根只放非 Compose 的 UI 辅助（资源映射 `MirrorUi`、ANSI 着色 `AnsiText`、会话标签 `TerminalSupport`、测试标识 `TestTags`）；`components/` 只放 Compose 组件，`snackbar/` 只放全局瞬时反馈（`SnackbarManager` 投递端 + `SnackbarOverlay` 展示端 + 消息/配色模型），`theme/` 只放主题。
 - **ViewModel 归 UI 层**（Google 范式）：各 feature 的 `*Screen`/`*UiState`/`*ViewModel`/`*Controller` 同放 `ui` 包。Terminal 已迁为导航目的地，由 `TerminalController` 持有 `TerminalView` 并在进程内复用；连接后的会话路由决策（新建/指定下标/命令复用或新建/恢复）由纯状态机 `TerminalSessionRouter` 承担，Controller 仅做视图与宿主胶水。设置页体量最大：`SettingsViewModel` 只保留状态、弹窗基础设施与连接器执行，业务按域拆到同包扩展函数文件 `SettingsViewModel{Mirror,Tool,Ssh,Genimage,Backup,Update,Status}.kt`。项目台同理：`ProjectViewModel` 只保留状态、弹窗基础设施与编排入口，业务按域拆到 `ProjectViewModel{Git,Templates,Install}.kt`，Git 管理流程与终端页共用 `shared/git/GitCoordinator`。

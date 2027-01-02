@@ -27,6 +27,8 @@ import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
+import cn.qqtheme.pocketenv.project.model.DispatchTask
+import cn.qqtheme.pocketenv.project.model.TaskGroup
 import cn.qqtheme.pocketenv.project.ui.DispatchController
 import cn.qqtheme.pocketenv.project.ui.DispatchState
 import cn.qqtheme.pocketenv.runtime.container.ProotProcessStarter
@@ -161,6 +163,7 @@ class ProjectController(
     /** 由宿主在根目的地组合时调用（替代 onCreate）：判断状态并挂载对应 Compose 页。 */
     fun onCreate() {
         viewModel.installUi = installFlow.installUi
+        viewModel.loadPersistedTasks()
         host.lifecycleScope.launch {
             val info =
                 withContext(Dispatchers.IO) {
@@ -427,21 +430,22 @@ class ProjectController(
         val timestamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val branch = DispatchWorktree.branchName(timestamp)
         val worktreeDir = DispatchWorktree.worktreeDir(workspace, project.name(), branch)
-        val taskId = "task-" + timestamp + "-" + (++dispatchTaskSeq)
+        val taskId = nextTaskId(timestamp)
+        val createdAt = System.currentTimeMillis()
 
         // 先停止现有会话（若有），并把旧任务标记为已停止，再进入新任务准备
         val previousId = dispatchTaskId
         if (dispatchController.isActive()) {
             dispatchController.stop()
             if (previousId != null) {
-                ui.tasks =
-                    ui.tasks.map {
-                        if (it.id == previousId && it.group == TaskGroup.RUN) {
-                            it.copy(group = TaskGroup.DONE, stopped = true)
-                        } else {
-                            it
-                        }
-                    }
+                val stoppedTask =
+                    ui.tasks
+                        .firstOrNull { it.id == previousId && it.group == TaskGroup.RUN }
+                        ?.copy(group = TaskGroup.DONE, stopped = true)
+                if (stoppedTask != null) {
+                    ui.tasks = ui.tasks.map { if (it.id == stoppedTask.id) stoppedTask else it }
+                    viewModel.persistTask(stoppedTask)
+                }
             }
         }
         dispatchTaskId = null
@@ -454,22 +458,23 @@ class ProjectController(
                     viewModel.repository.createDispatchWorktree(projectDir, baseBranch, branch, worktreeDir)
                 }
                 dispatch.preparing = false
-                ui.tasks =
-                    listOf(
-                        DispatchTask(
-                            id = taskId,
-                            title = DispatchWorktree.taskTitle(task),
-                            task = task,
-                            projectName = project.name(),
-                            agentId = tool.id(),
-                            agentName = tool.title(activity),
-                            workflow = activity.getString(R.string.pade_task_workflow_free),
-                            branch = branch,
-                            baseBranch = baseBranch,
-                            worktreeDir = worktreeDir,
-                            group = TaskGroup.RUN,
-                        ),
-                    ) + ui.tasks
+                val newTask =
+                    DispatchTask(
+                        id = taskId,
+                        title = DispatchWorktree.taskTitle(task),
+                        task = task,
+                        projectName = project.name(),
+                        agentId = tool.id(),
+                        agentName = tool.title(activity),
+                        workflow = activity.getString(R.string.pade_task_workflow_free),
+                        branch = branch,
+                        baseBranch = baseBranch,
+                        worktreeDir = worktreeDir,
+                        group = TaskGroup.RUN,
+                        createdAt = createdAt,
+                    )
+                ui.tasks = listOf(newTask) + ui.tasks
+                viewModel.persistTask(newTask)
                 dispatchTaskId = taskId
                 dispatch.task = ""
                 dispatchController.start(project, tool, command, task, worktreeDir)
@@ -508,13 +513,32 @@ class ProjectController(
         viewModel.ui.selectedTaskId = null
     }
 
-    /** 更新当前派活任务快照；无任务（或已被清理）时忽略。 */
-    private fun updateCurrentTask(transform: (DispatchTask) -> DispatchTask) {
+    /** 同秒内重复派活时避让已存在的任务 id（含重启后从数据库恢复的任务）。 */
+    private fun nextTaskId(timestamp: String): String {
+        var id: String
+        do {
+            id = "task-" + timestamp + "-" + (++dispatchTaskSeq)
+        } while (ui.tasks.any { it.id == id })
+        return id
+    }
+
+    /** 更新当前派活任务快照并持久化；流式事件用节流写入，终态默认立即落库。 */
+    private fun updateCurrentTask(
+        throttled: Boolean = false,
+        transform: (DispatchTask) -> DispatchTask,
+    ) {
         val id = dispatchTaskId ?: return
+        val current = viewModel.ui.tasks.firstOrNull { it.id == id } ?: return
+        val updated = transform(current)
         viewModel.ui.tasks =
             viewModel.ui.tasks.map {
-                if (it.id == id) transform(it) else it
+                if (it.id == id) updated else it
             }
+        if (throttled) {
+            viewModel.persistTaskThrottled(updated)
+        } else {
+            viewModel.persistTask(updated)
+        }
     }
 
     /** 派活状态机回调：将状态同步到 [DispatchUiState] 与当前任务快照。 */
@@ -536,7 +560,9 @@ class ProjectController(
                 dispatch.running = true
                 dispatch.error = null
                 dispatch.events = state.events
-                updateCurrentTask { it.copy(group = TaskGroup.RUN, events = state.events, error = null) }
+                updateCurrentTask(throttled = true) {
+                    it.copy(group = TaskGroup.RUN, events = state.events, error = null)
+                }
             }
             is DispatchState.Finished -> {
                 dispatch.running = false

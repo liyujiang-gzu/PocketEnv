@@ -22,7 +22,10 @@ import cn.qqtheme.pocketenv.BuildConfig
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppRestart
+import cn.qqtheme.pocketenv.project.model.DispatchTask
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
+import cn.qqtheme.pocketenv.project.store.DispatchTaskStore
+import cn.qqtheme.pocketenv.project.store.RoomDispatchTaskStore
 import cn.qqtheme.pocketenv.runtime.container.RunningCommand
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.git.GitCoordinator
@@ -44,10 +47,15 @@ import cn.qqtheme.pocketenv.shared.util.Prefs
 import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import cn.qqtheme.pocketenv.shared.util.mergeLogTail
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.ArrayList
 import java.util.HashMap
+import java.util.LinkedHashSet
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.function.Consumer
 
@@ -78,6 +86,81 @@ class ProjectViewModel(
     /** 应用可写目录与公共 Download 的桥；测试可替换以注入 fake。 */
     @JvmField
     var storage: StorageBridge = StorageBridge(application)
+
+    /** 派活任务持久化存储；测试可替换以注入 fake。 */
+    @JvmField
+    var taskStore: DispatchTaskStore = RoomDispatchTaskStore.create(application)
+
+    /** 任务写入串行化：避免并发 upsert 乱序覆盖较新的任务快照。 */
+    private val persistMutex = Mutex()
+
+    /** 每个任务的最新快照：节流落库时只写最新一份，避免中间快照排队。 */
+    private val latestTasks = HashMap<String, DispatchTask>()
+
+    /** 已成功写入存储的任务快照：内容未变的重复落库直接跳过。 */
+    private val persistedTasks = HashMap<String, DispatchTask>()
+
+    /** 等待节流写入的任务 id。 */
+    private val dirtyTaskIds = LinkedHashSet<String>()
+
+    /** 流式快照节流写库协程。 */
+    private var throttledPersistJob: Job? = null
+
+    /** 持久化任务是否已加载，避免重复合并。 */
+    private var tasksLoaded = false
+
+    /** 从数据库加载派活任务并与当前内存任务合并（内存快照优先，新任务在前）。 */
+    fun loadPersistedTasks() {
+        if (tasksLoaded) return
+        tasksLoaded = true
+        viewModelScope.launch {
+            val loaded =
+                withContext(Dispatchers.IO) {
+                    runCatching { taskStore.load() }
+                        .onFailure { Log.w("ProjectViewModel", "load dispatch tasks failed", it) }
+                        .getOrDefault(emptyList())
+                }
+            if (loaded.isEmpty()) return@launch
+            ui.tasks = (ui.tasks + loaded).distinctBy { it.id }.sortedByDescending { it.createdAt }
+        }
+    }
+
+    /** 立即持久化派活任务终态或创建/停止快照；写入失败只记录日志，不阻断任务运行。 */
+    fun persistTask(task: DispatchTask) {
+        latestTasks[task.id] = task
+        dirtyTaskIds.remove(task.id)
+        viewModelScope.launch { persistLatest(task.id) }
+    }
+
+    /** 合并流式中间事件快照，按固定间隔只落盘最新一份；终态仍走 [persistTask] 立即写入。 */
+    fun persistTaskThrottled(task: DispatchTask) {
+        latestTasks[task.id] = task
+        dirtyTaskIds += task.id
+        if (throttledPersistJob?.isActive == true) return
+        throttledPersistJob =
+            viewModelScope.launch {
+                while (true) {
+                    delay(TASK_PERSIST_THROTTLE_MS)
+                    val ids = dirtyTaskIds.toList()
+                    if (ids.isEmpty()) break
+                    dirtyTaskIds.clear()
+                    ids.forEach { persistLatest(it) }
+                    if (dirtyTaskIds.isEmpty()) break
+                }
+            }
+    }
+
+    private suspend fun persistLatest(id: String) {
+        persistMutex.withLock {
+            val snapshot = latestTasks[id] ?: return
+            if (persistedTasks[id] == snapshot) return
+            withContext(Dispatchers.IO) {
+                runCatching { taskStore.upsert(snapshot) }
+                    .onSuccess { persistedTasks[id] = snapshot }
+                    .onFailure { Log.w("ProjectViewModel", "persist dispatch task failed: $id", it) }
+            }
+        }
+    }
 
     /** 未持久化备份检查是否进行中：防止进入工作台时重复扫描。 */
     internal var backupCheckRunning = false
@@ -822,5 +905,8 @@ class ProjectViewModel(
 
     companion object {
         internal const val TAG = "Project"
+
+        /** 流式事件快照合并写入间隔（毫秒）。 */
+        private const val TASK_PERSIST_THROTTLE_MS = 300L
     }
 }

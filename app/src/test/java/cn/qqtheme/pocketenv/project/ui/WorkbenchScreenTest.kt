@@ -16,6 +16,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -30,6 +31,8 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.acp.AgentTurnEvent
+import cn.qqtheme.pocketenv.project.model.DispatchTask
+import cn.qqtheme.pocketenv.project.model.TaskGroup
 import cn.qqtheme.pocketenv.shared.model.GitChangeFile
 import cn.qqtheme.pocketenv.shared.model.GitChangeKind
 import cn.qqtheme.pocketenv.shared.model.GitChanges
@@ -386,7 +389,6 @@ class WorkbenchScreenTest {
             }
         render(state, callbacks)
 
-        compose.onNodeWithTag(TestTags.HUB_PADE_STEP_PREFIX + "2").performClick()
         compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_opencode").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_dsh").assertIsDisplayed().performClick()
         assertEquals("dsh", callbacks.dispatchAgent)
@@ -410,7 +412,6 @@ class WorkbenchScreenTest {
             }
         render(state, callbacks)
 
-        compose.onNodeWithTag(TestTags.HUB_PADE_STEP_PREFIX + "2").performClick()
         compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_claude").assertIsDisplayed()
         compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_open-code-review").assertIsDisplayed().performClick()
 
@@ -438,9 +439,33 @@ class WorkbenchScreenTest {
 
         compose.onNodeWithTag(TestTags.HUB_PADE_PROJECT + "_website").assertIsDisplayed().performClick()
         assertEquals("website", callbacks.dispatchProject)
-        compose.onNodeWithTag(TestTags.HUB_PADE_STEP_PREFIX + "1").performClick()
         compose.onNodeWithTag(TestTags.HUB_PADE_BASE_PREFIX + "develop").assertIsDisplayed().performClick()
         assertEquals("develop", callbacks.dispatchBaseBranch)
+    }
+
+    @Test
+    fun 派活页三步骤默认全部展开() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            ProjectUiState().apply {
+                workspace = "~/work/"
+                activeTab = ProjectTab.DISPATCH
+                projects = listOf(Projects.Project("PocketEnv", "Android"))
+                installedAgents = listOf(Toolbox.require("opencode"))
+                dispatch.projectName = "PocketEnv"
+                dispatch.branches = listOf("main")
+                dispatch.baseBranch = "main"
+                dispatch.agentId = "opencode"
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithTag(TestTags.HUB_PADE_STEP_PREFIX + "1").assertExists()
+        compose.onNodeWithTag(TestTags.HUB_PADE_STEP_PREFIX + "2").assertExists()
+        compose.onNodeWithTag(TestTags.HUB_PADE_STEP_PREFIX + "3").assertExists()
+        compose.onNodeWithTag(TestTags.HUB_PADE_PROJECT + "_PocketEnv").assertExists()
+        compose.onNodeWithTag(TestTags.HUB_PADE_BASE_PREFIX + "main").assertExists()
+        compose.onNodeWithTag(TestTags.HUB_PADE_AGENT + "_opencode").assertExists()
+        compose.onNodeWithTag(TestTags.HUB_PADE_TASK).assertExists()
     }
 
     @Test
@@ -461,7 +486,7 @@ class WorkbenchScreenTest {
         render(state, callbacks)
 
         compose.onNodeWithTag(TestTags.HUB_PADE_SUMMARY).assertIsDisplayed()
-        compose.onAllNodesWithText("修复登录限流").assertCountEquals(2)
+        compose.onNodeWithTag(TestTags.HUB_PADE_TASK).assertTextContains("修复登录限流")
         compose.onNodeWithTag(TestTags.HUB_PADE_START).performClick()
         assertTrue(callbacks.dispatchStarted)
     }
