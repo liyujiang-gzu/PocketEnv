@@ -258,6 +258,24 @@ sealed interface DialogState {
         /** 未推送的顶行提交为 true：行内显示危险色撤销入口。 */
         val undoable: Boolean = false,
     )
+
+    /** 进入设置页时检测到的待恢复副本：展示文件名、校验值、大小与修改时间，支持重新恢复或删除。 */
+    data class RestoreCopies(
+        val title: String,
+        val message: String,
+        val items: List<RestoreCopyItem>,
+        val restoreLabel: String,
+        val deleteLabel: String,
+        val dismissLabel: String,
+    ) : DialogState
+
+    /** 单个待恢复副本的展示文案；[sha256] 为空表示未提供校验值。 */
+    data class RestoreCopyItem(
+        val name: String,
+        val sha256: String,
+        val size: String,
+        val modifiedAt: String,
+    )
 }
 
 /** [ChangeSet] 的动作模式：提交（带提交消息）或舍弃（丢弃未提交更改）。 */

@@ -99,6 +99,7 @@ fun PocketDialog(
         is DialogState.Consent -> ConsentDialog(state, onEvent)
         is DialogState.CredentialsList -> CredentialsListDialog(state, onEvent)
         is DialogState.GitLogList -> GitLogListDialog(state, onEvent)
+        is DialogState.RestoreCopies -> RestoreCopiesDialog(state, onEvent)
     }
 }
 
@@ -1080,6 +1081,77 @@ private fun CredentialsListDialog(
             }
         },
         dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
+    )
+}
+
+/** 待恢复副本弹窗：列出全部副本及校验/大小/时间，逐项提供重新恢复与删除，底部可稍后处理。 */
+@Composable
+private fun RestoreCopiesDialog(
+    state: DialogState.RestoreCopies,
+    onEvent: (DialogEvent) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    state.message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                state.items.forEach { item ->
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(8.dp))
+                                .padding(10.dp)
+                                .testTag(TestTags.restoreCopyItem(item.name)),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = item.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val sha = if (item.sha256.isEmpty()) stringResource(R.string.settings_restore_copy_sha_missing) else item.sha256
+                        Text(
+                            text = stringResource(R.string.settings_restore_copy_sha256, sha),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_restore_copy_size, item.size),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Text(
+                            text = stringResource(R.string.settings_restore_copy_time, item.modifiedAt),
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            TextButton(
+                                onClick = { onEvent(DialogEvent.RestoreCopyRestoreClicked(item.name)) },
+                                modifier = Modifier.testTag(TestTags.restoreCopyRestore(item.name)),
+                            ) {
+                                Text(state.restoreLabel, color = MaterialTheme.colorScheme.primary)
+                            }
+                            TextButton(
+                                onClick = { onEvent(DialogEvent.RestoreCopyDeleteClicked(item.name)) },
+                                modifier = Modifier.testTag(TestTags.restoreCopyDelete(item.name)),
+                            ) {
+                                Text(state.deleteLabel, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }, label = state.dismissLabel) },
     )
 }
 

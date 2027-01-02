@@ -100,6 +100,19 @@ class StorageBridgeTest {
     }
 
     @Test
+    fun `恢复副本映射到 guest 临时目录且拒绝目录外文件`() {
+        bridge.restoreDir.mkdirs()
+        val copy = File(bridge.restoreDir, "ubuntu-delta.tar.gz").apply { writeText("backup") }
+
+        assertEquals(
+            StorageBridge.RESTORE_GUEST_DIR + "/ubuntu-delta.tar.gz",
+            bridge.restoreGuestPath(copy),
+        )
+        assertNull("目录外文件不得映射", bridge.restoreGuestPath(File(bridge.restoreDir.parentFile, "other.tar.gz")))
+        assertNull("不存在的文件不得映射", bridge.restoreGuestPath(File(bridge.restoreDir, "missing.tar.gz")))
+    }
+
+    @Test
     fun `导出 guest 文件走 MediaStore 并在需要时删除本地副本`() {
         val file =
             File(bridge.guestRoot, "Download/backups/ubuntu-delta-1.tar.gz").apply {

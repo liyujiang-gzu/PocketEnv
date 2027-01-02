@@ -249,7 +249,11 @@ class SettingsScreenTest {
             desktopVersion = true
         }
 
-        override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {}
+        val dialogEvents = mutableListOf<cn.qqtheme.pocketenv.shared.state.DialogEvent>()
+
+        override fun onDialogEvent(event: cn.qqtheme.pocketenv.shared.state.DialogEvent) {
+            dialogEvents.add(event)
+        }
     }
 
     private fun render(
@@ -1183,6 +1187,63 @@ class SettingsScreenTest {
         compose.onNodeWithText(context.getString(R.string.section_common)).assertExists()
         compose.onNodeWithTag(TestTags.settingsRow("git")).performScrollTo().assertExists()
         compose.onNodeWithText(context.getString(R.string.section_language)).assertExists()
+    }
+
+    @Test
+    @Config(sdk = [35], qualifiers = "zh-rCN-w411dp-h891dp")
+    fun 待恢复副本弹窗展示文件信息并分发恢复删除与稍后事件() {
+        val callbacks = RecordingCallbacks()
+        val state =
+            SettingsUiState().apply {
+                dialog =
+                    DialogState.RestoreCopies(
+                        title = "发现待恢复副本",
+                        message = "说明",
+                        items =
+                            listOf(
+                                DialogState.RestoreCopyItem(
+                                    name = "ubuntu-delta.tar.gz",
+                                    sha256 = "abc123",
+                                    size = "1.5 KB",
+                                    modifiedAt = "2026-01-02 10:00",
+                                ),
+                                DialogState.RestoreCopyItem(
+                                    name = "old.tgz",
+                                    sha256 = "",
+                                    size = "2 KB",
+                                    modifiedAt = "2026-01-01 09:00",
+                                ),
+                            ),
+                        restoreLabel = "重新恢复",
+                        deleteLabel = "删除副本",
+                        dismissLabel = "稍后处理",
+                    )
+            }
+        render(state, callbacks)
+
+        compose.onNodeWithText("发现待恢复副本").assertIsDisplayed()
+        compose.onNodeWithText("ubuntu-delta.tar.gz").assertIsDisplayed()
+        compose.onNodeWithText("SHA-256：abc123").assertIsDisplayed()
+        compose.onNodeWithText("大小：1.5 KB").assertIsDisplayed()
+        compose.onNodeWithText("时间：2026-01-02 10:00").assertIsDisplayed()
+        compose.onNodeWithText("old.tgz").assertIsDisplayed()
+        compose.onNodeWithText("SHA-256：未提供").assertIsDisplayed()
+
+        compose.onNodeWithTag(TestTags.restoreCopyRestore("ubuntu-delta.tar.gz")).performClick()
+        compose.onNodeWithTag(TestTags.restoreCopyDelete("old.tgz")).performClick()
+        compose.onNodeWithText("稍后处理").performClick()
+
+        val events = callbacks.dialogEvents
+        assertEquals(
+            listOf(
+                cn.qqtheme.pocketenv.shared.state.DialogEvent
+                    .RestoreCopyRestoreClicked("ubuntu-delta.tar.gz"),
+                cn.qqtheme.pocketenv.shared.state.DialogEvent
+                    .RestoreCopyDeleteClicked("old.tgz"),
+                cn.qqtheme.pocketenv.shared.state.DialogEvent.Dismiss,
+            ),
+            events,
+        )
     }
 
     @Test

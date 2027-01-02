@@ -127,4 +127,14 @@ sealed interface DialogEvent {
     data class GitLogUndoClicked(
         val hash: String,
     ) : DialogEvent
+
+    /** [DialogState.RestoreCopies] 点击某份副本的「重新恢复」。 */
+    data class RestoreCopyRestoreClicked(
+        val name: String,
+    ) : DialogEvent
+
+    /** [DialogState.RestoreCopies] 点击某份副本的「删除副本」。 */
+    data class RestoreCopyDeleteClicked(
+        val name: String,
+    ) : DialogEvent
 }

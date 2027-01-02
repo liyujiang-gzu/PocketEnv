@@ -51,12 +51,14 @@ class SettingsRestoreTest {
     }
 
     @Test
-    fun 恢复命令使用guest路径() {
+    fun 恢复命令使用guest路径并在成功后清理副本() {
         val repo = SettingsRepository(compose.activity.applicationContext)
+        val guestPath = "/tmp/pocketenv-restore/a.tar.gz"
+        val quoted = Shell.quote(guestPath)
 
         assertEquals(
-            "ubox-restore " + Shell.quote("/sdcard/Download/backups/a.tar.gz"),
-            repo.restoreCommand("/sdcard/Download/backups/a.tar.gz"),
+            "ubox-restore $quoted && rm -f $quoted ${Shell.quote(guestPath + ".sha256")}",
+            repo.restoreCommand(guestPath),
         )
     }
 

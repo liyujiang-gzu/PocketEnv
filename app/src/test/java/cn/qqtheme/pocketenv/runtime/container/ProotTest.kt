@@ -14,6 +14,7 @@ package cn.qqtheme.pocketenv.runtime.container
 
 import android.content.Context
 import cn.qqtheme.pocketenv.TestRootfs
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -91,6 +92,19 @@ class ProotTest {
                 parts.size == 1 || (parts.size == 2 && parts[0].startsWith("/") && parts[1].startsWith("/")),
             )
         }
+    }
+
+    @Test
+    fun `恢复副本目录存在时绑定到 guest 临时目录`() {
+        val storage = StorageBridge(context)
+        storage.restoreDir.mkdirs()
+
+        val argv = Proot(context, rootfs, hardlinksOverride = true).argv("bash").toList()
+
+        val pair = storage.restoreDir.absolutePath + ":" + StorageBridge.RESTORE_GUEST_DIR
+        assertTrue("恢复目录应绑定进 guest：$argv", argv.contains(pair))
+        val mountPoint = File(rootfs.rootfs, StorageBridge.RESTORE_GUEST_DIR.removePrefix("/"))
+        assertTrue("guest 挂载点必须存在：$mountPoint", mountPoint.isDirectory)
     }
 
     @Test

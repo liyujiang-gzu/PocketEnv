@@ -35,7 +35,6 @@ import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.model.AppLanguage
 import cn.qqtheme.pocketenv.shared.model.BackupPaths
 import cn.qqtheme.pocketenv.shared.model.CjkFonts
-import cn.qqtheme.pocketenv.shared.model.Shell
 import cn.qqtheme.pocketenv.shared.model.SkillPacks
 import cn.qqtheme.pocketenv.shared.model.ThemeMode
 import cn.qqtheme.pocketenv.shared.model.Toolbox
@@ -164,6 +163,7 @@ class SettingsController(
             )
         val ssh = SshSection(this, ui, viewModel)
         sshSection = ssh
+        host.lifecycleScope.launch { viewModel.checkPendingRestoreCopies(::stopSshThenRestore) }
         // 用 Application Context：LicenseSection 只读 assets/资源，且会被 ViewModel 长期持有，不能泄漏 Activity
         val license = LicenseSection(activity.applicationContext)
         licenseSection = license
@@ -566,12 +566,12 @@ class SettingsController(
     }
 
     private fun stopSshThenRestore(archive: File) {
-        val guestPath = StorageBridge(activity).hostToGuest(archive)
+        val guestPath = storage().restoreGuestPath(archive)
         if (guestPath == null) {
             SnackbarManager.error(activity.getString(R.string.settings_restore_path_failed))
             return
         }
-        val command = "ubox-restore " + Shell.quote(guestPath)
+        val command = viewModel.restoreCommand(guestPath)
         val action = activity.getString(R.string.settings_restore_action)
         val svc = service
         if (svc == null || !svc.isSshRunning()) {
