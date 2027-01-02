@@ -159,6 +159,59 @@ class ComponentsTest {
     }
 
     @Test
+    fun 恢复备份弹窗展示元数据并回传单选索引() {
+        var picked = -1
+        var dismissed = false
+        compose.setContent {
+            PocketEnvTheme(useDynamicColor = false) {
+                PocketDialog(
+                    DialogState.RestoreBackups(
+                        title = "选择要恢复的备份",
+                        pickerLabel = "从系统文件选择器获取",
+                        items =
+                            listOf(
+                                DialogState.RestoreBackupItem(
+                                    name = "ubuntu-delta-20260102-120000.tar.gz",
+                                    hash = "SHA-256：hash-new",
+                                    time = "时间：2026-01-02 12:00",
+                                    size = "大小：200 B",
+                                ),
+                                DialogState.RestoreBackupItem(
+                                    name = "ubuntu-delta-20260101-120000.tar.gz",
+                                    hash = "SHA-256：未提供",
+                                    time = "时间：2026-01-01 12:00",
+                                    size = "大小：100 B",
+                                ),
+                            ),
+                        confirmLabel = "确认恢复",
+                    ),
+                    onEvent = { event ->
+                        when (event) {
+                            is DialogEvent.RestoreBackupPicked -> picked = event.index
+                            DialogEvent.Dismiss -> dismissed = true
+                            else -> Unit
+                        }
+                    },
+                )
+            }
+        }
+        compose.onNodeWithText("从系统文件选择器获取").assertIsDisplayed()
+        compose.onNodeWithText("ubuntu-delta-20260102-120000.tar.gz").assertIsDisplayed()
+        compose.onNodeWithText("SHA-256：hash-new").assertIsDisplayed()
+        compose.onNodeWithText("时间：2026-01-02 12:00").assertIsDisplayed()
+        compose.onNodeWithText("大小：200 B").assertIsDisplayed()
+        // 首项为系统选择器，备份项从下标 1 开始
+        compose.onNodeWithTag(TestTags.restoreBackupItem("ubuntu-delta-20260101-120000.tar.gz")).performClick()
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+        assertEquals(2, picked)
+        compose.onNodeWithTag(TestTags.RESTORE_BACKUP_PICKER).performClick()
+        compose.onNodeWithTag(TestTags.DIALOG_CONFIRM).performClick()
+        assertEquals(0, picked)
+        compose.onNodeWithTag(TestTags.DIALOG_CANCEL).performClick()
+        assertTrue(dismissed)
+    }
+
+    @Test
     fun 输入弹窗返回输入文本() {
         var value: String? = null
         compose.setContent {

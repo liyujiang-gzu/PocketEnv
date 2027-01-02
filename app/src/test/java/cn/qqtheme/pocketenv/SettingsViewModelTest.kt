@@ -17,6 +17,7 @@ import android.os.Looper
 import android.text.format.Formatter
 import androidx.lifecycle.ViewModelStore
 import cn.qqtheme.pocketenv.await
+import cn.qqtheme.pocketenv.runtime.storage.ExportedBackup
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.runtime.storage.StorageSpace
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
@@ -58,6 +59,7 @@ import cn.qqtheme.pocketenv.settings.ui.showNodeConfig
 import cn.qqtheme.pocketenv.settings.ui.showPlatformPicker
 import cn.qqtheme.pocketenv.settings.ui.showPlaywrightBrowserPicker
 import cn.qqtheme.pocketenv.settings.ui.showPythonConfig
+import cn.qqtheme.pocketenv.settings.ui.showRestoreList
 import cn.qqtheme.pocketenv.settings.ui.sourceChoices
 import cn.qqtheme.pocketenv.settings.ui.toggleGitSection
 import cn.qqtheme.pocketenv.settings.ui.toggleSection
@@ -1333,6 +1335,30 @@ class SettingsViewModelTest {
         )
         assertEquals("命令应为 removeCommand", Toolbox.find("node")!!.removeCommand(), captured?.second)
         assertNull("确认后弹窗应关闭", viewModel.ui.dialog)
+    }
+
+    @Test
+    fun `恢复列表首项为系统文件选择器并回传系统入口`() {
+        var picked: ExportedBackup? = null
+        var system = false
+        val backup =
+            ExportedBackup(
+                name = "ubuntu-delta-20260101-120000.tar.gz",
+                uri = Uri.parse("content://downloads/1"),
+                checksumUri = null,
+                hash = StorageBridge.HASH_MISSING,
+                timestamp = 0L,
+                size = 1L,
+            )
+        viewModel.showRestoreList(listOf(backup), { picked = it }, { system = true })
+
+        val dialog = viewModel.ui.dialog as DialogState.RestoreBackups
+        assertEquals(app.getString(R.string.settings_restore_pick_system), dialog.pickerLabel)
+        viewModel.onDialogEvent(DialogEvent.RestoreBackupPicked(0))
+
+        assertTrue(system)
+        assertNull(picked)
+        assertNull(viewModel.ui.dialog)
     }
 
     @Test

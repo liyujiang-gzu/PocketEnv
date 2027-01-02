@@ -240,6 +240,10 @@ object TestTags {
 
     fun restoreCopyDelete(name: String) = "restore_copy_delete_$name"
 
+    fun restoreBackupItem(name: String) = "restore_backup_item_$name"
+
+    const val RESTORE_BACKUP_PICKER = "restore_backup_picker"
+
     fun localBackupItem(name: String) = "local_backup_item_$name"
 
     fun localBackupSave(name: String) = "local_backup_save_$name"

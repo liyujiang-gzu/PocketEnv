@@ -147,4 +147,9 @@ sealed interface DialogEvent {
     data class LocalBackupDeleteClicked(
         val name: String,
     ) : DialogEvent
+
+    /** [DialogState.RestoreBackups] 确认恢复列表中的所选备份下标。 */
+    data class RestoreBackupPicked(
+        val index: Int,
+    ) : DialogEvent
 }

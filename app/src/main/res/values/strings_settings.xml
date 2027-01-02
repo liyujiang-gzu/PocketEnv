@@ -234,6 +234,7 @@
     <string name="settings_restore_action">恢复 Ubuntu 备份文件</string>
     <string name="settings_backup_storage_unavailable">外置存储不可用</string>
     <string name="settings_restore_choose_title">选择要恢复的备份</string>
+    <string name="settings_restore_pick_system">从系统文件选择器获取</string>
     <string name="settings_restore_copies_title">发现待恢复副本</string>
     <string name="settings_restore_copies_message">以下恢复副本尚未完成恢复，可重新恢复或删除副本；重新恢复成功后会自动清理对应文件。</string>
     <string name="settings_restore_copies_restore">重新恢复</string>

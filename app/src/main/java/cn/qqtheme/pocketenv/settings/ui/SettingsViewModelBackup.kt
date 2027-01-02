@@ -17,7 +17,7 @@ import android.net.Uri
 import android.text.format.Formatter
 import androidx.lifecycle.viewModelScope
 import cn.qqtheme.pocketenv.R
-import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
+import cn.qqtheme.pocketenv.runtime.storage.ExportedBackup
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.runtime.storage.StorageSpace
 import cn.qqtheme.pocketenv.settings.repository.RestoreCopy
@@ -160,22 +160,42 @@ private fun SettingsViewModel.deleteRestoreCopy(
 
 private const val RESTORE_TIME_PATTERN = "yyyy-MM-dd HH:mm"
 
-/** 备份目录里的归档选择弹窗。 */
+/** 公共备份目录里的恢复列表弹窗：按时间降序展示文件名、hash、时间、大小，单选要恢复的文件；首项可走系统文件选择器。 */
 fun SettingsViewModel.showRestoreList(
-    files: List<ExportedFile>,
-    onPick: (ExportedFile) -> Unit,
+    backups: List<ExportedBackup>,
+    onPick: (ExportedBackup) -> Unit,
+    onPickSystem: () -> Unit = {},
 ) {
+    val timeFormat = SimpleDateFormat(RESTORE_TIME_PATTERN, Locale.getDefault())
+    val missing = context.getString(R.string.settings_restore_copy_sha_missing)
+    val items =
+        backups.map { backup ->
+            DialogState.RestoreBackupItem(
+                name = backup.name,
+                hash =
+                    context.getString(
+                        R.string.settings_restore_copy_sha256,
+                        if (backup.hash == StorageBridge.HASH_MISSING) missing else backup.hash,
+                    ),
+                time = context.getString(R.string.settings_restore_copy_time, timeFormat.format(Date(backup.timestamp))),
+                size = context.getString(R.string.settings_restore_copy_size, Formatter.formatFileSize(context, backup.size)),
+            )
+        }
     showDialog(
-        DialogState.Choose(
-            context.getString(R.string.settings_restore_choose_title),
-            files.map { it.name },
-            0,
-            context.getString(R.string.settings_restore_confirm),
+        DialogState.RestoreBackups(
+            title = context.getString(R.string.settings_restore_choose_title),
+            items = items,
+            confirmLabel = context.getString(R.string.settings_restore_confirm),
+            pickerLabel = context.getString(R.string.settings_restore_pick_system),
         ),
     ) { event ->
-        if (event is DialogEvent.Picked) {
+        if (event is DialogEvent.RestoreBackupPicked) {
             clearDialog()
-            files.getOrNull(event.index)?.let(onPick)
+            if (event.index == 0) {
+                onPickSystem()
+            } else {
+                backups.getOrNull(event.index - 1)?.let(onPick)
+            }
         }
     }
 }

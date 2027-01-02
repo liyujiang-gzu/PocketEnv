@@ -234,6 +234,7 @@
     <string name="settings_restore_action">Restore Ubuntu backup file</string>
     <string name="settings_backup_storage_unavailable">External storage unavailable</string>
     <string name="settings_restore_choose_title">Choose a backup to restore</string>
+    <string name="settings_restore_pick_system">Choose from system file picker</string>
     <string name="settings_restore_copies_title">Pending restore copies</string>
     <string name="settings_restore_copies_message">The following restore copies have not finished restoring. Restore again or delete them; successful restores clean up the copy automatically.</string>
     <string name="settings_restore_copies_restore">Restore again</string>

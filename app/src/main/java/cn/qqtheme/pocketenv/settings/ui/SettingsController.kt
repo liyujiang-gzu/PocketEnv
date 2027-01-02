@@ -505,31 +505,21 @@ class SettingsController(
     override fun onRestore() {
         host.lifecycleScope.launch {
             val bridge = storage()
-            val files =
+            val backups =
                 withContext(Dispatchers.IO) {
-                    runCatching {
-                        bridge.listExported(StorageBridge.BACKUP_RELATIVE_PATH, "", ".tar.gz") +
-                            bridge.listExported(StorageBridge.BACKUP_RELATIVE_PATH, "", ".tgz")
-                    }.getOrDefault(emptyList())
+                    runCatching { bridge.listExportedBackups() }.getOrDefault(emptyList())
                 }
-            if (files.isEmpty()) {
+            if (backups.isEmpty()) {
                 pickBackup()
                 return@launch
             }
-            viewModel.showRestoreList(files) { file ->
-                host.lifecycleScope.launch {
-                    val checksum =
-                        withContext(Dispatchers.IO) {
-                            runCatching {
-                                bridge
-                                    .listExported(StorageBridge.BACKUP_RELATIVE_PATH, file.name, ".sha256")
-                                    .firstOrNull { it.name == file.name + ".sha256" }
-                                    ?.uri
-                            }.getOrNull()
-                        }
-                    viewModel.confirmRestore(file.uri, file.name, checksum, ::stopSshThenRestore)
-                }
-            }
+            viewModel.showRestoreList(
+                backups,
+                onPick = { backup ->
+                    viewModel.confirmRestore(backup.uri, backup.name, backup.checksumUri, ::stopSshThenRestore)
+                },
+                onPickSystem = ::pickBackup,
+            )
         }
     }
 

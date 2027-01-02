@@ -101,6 +101,7 @@ fun PocketDialog(
         is DialogState.CredentialsList -> CredentialsListDialog(state, onEvent)
         is DialogState.GitLogList -> GitLogListDialog(state, onEvent)
         is DialogState.RestoreCopies -> RestoreCopiesDialog(state, onEvent)
+        is DialogState.RestoreBackups -> RestoreBackupsDialog(state, onEvent)
         is DialogState.LocalBackups -> LocalBackupsDialog(state, onEvent)
     }
 }
@@ -1155,6 +1156,89 @@ private fun RestoreCopiesDialog(
         confirmButton = {},
         dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }, label = state.dismissLabel) },
     )
+}
+
+/** 恢复备份列表：首项可为系统文件选择器兜底，其余单选备份并展示文件名、hash、时间与大小。 */
+@Composable
+private fun RestoreBackupsDialog(
+    state: DialogState.RestoreBackups,
+    onEvent: (DialogEvent) -> Unit,
+) {
+    val pickerOffset = if (state.pickerLabel != null) 1 else 0
+    var selected by rememberSaveable(state.items, state.pickerLabel) { mutableIntStateOf(pickerOffset) }
+    AlertDialog(
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (state.pickerLabel != null) {
+                    RestoreOptionRow(
+                        selected = selected == 0,
+                        onClick = { selected = 0 },
+                        tag = TestTags.RESTORE_BACKUP_PICKER,
+                        title = state.pickerLabel,
+                        details = emptyList(),
+                    )
+                }
+                state.items.forEachIndexed { index, item ->
+                    val position = index + pickerOffset
+                    RestoreOptionRow(
+                        selected = selected == position,
+                        onClick = { selected = position },
+                        tag = TestTags.restoreBackupItem(item.name),
+                        title = item.name,
+                        details = listOf(item.hash, item.time, item.size),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onEvent(DialogEvent.RestoreBackupPicked(selected)) },
+                modifier = Modifier.testTag(TestTags.DIALOG_CONFIRM),
+            ) { Text(state.confirmLabel) }
+        },
+        dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }) },
+    )
+}
+
+@Composable
+private fun RestoreOptionRow(
+    selected: Boolean,
+    onClick: () -> Unit,
+    tag: String,
+    title: String,
+    details: List<String>,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .testTag(tag)
+                .clickable(onClick = onClick),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onClick)
+        Column(
+            modifier = Modifier.weight(1f).padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            details.forEachIndexed { index, detail ->
+                Text(
+                    text = detail,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = if (index == 0) FontFamily.Monospace else FontFamily.Default,
+                    color = if (index == 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
 }
 
 /** 未持久化备份列表：逐文件展示文件名、hash、时间、大小，并提供持久保存/删除备份。 */

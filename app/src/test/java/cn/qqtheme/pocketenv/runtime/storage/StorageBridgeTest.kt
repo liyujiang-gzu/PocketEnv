@@ -429,6 +429,62 @@ class StorageBridgeTest {
     }
 
     @Test
+    fun `列出公共备份目录的增量备份并按时间降序合并校验值`() {
+        val backupOld = ExportedFile("ubuntu-delta-20260101-120000.tar.gz", Uri.parse("content://downloads/old"), 100, 0)
+        val backupNew = ExportedFile("ubuntu-delta-20260102-120000.tar.gz", Uri.parse("content://downloads/new"), 200, 0)
+        val checksum = ExportedFile("ubuntu-delta-20260102-120000.tar.gz.sha256", Uri.parse("content://downloads/new.sha256"), 70, 0)
+        val rootfs = ExportedFile("rootfs.tar.gz", Uri.parse("content://downloads/rootfs"), 300, 0)
+        val project = ExportedFile("demo-20260101.zip", Uri.parse("content://downloads/demo"), 400, 0)
+        val store =
+            PublicBackupsDownloads(
+                files = listOf(backupOld, backupNew, checksum, rootfs, project),
+                texts = mapOf(checksum.uri to "hash-new  ubuntu-delta-20260102-120000.tar.gz\n"),
+            )
+        val bridge = StorageBridge(context, store)
+
+        val backups = bridge.listExportedBackups()
+
+        assertEquals(
+            listOf("ubuntu-delta-20260102-120000.tar.gz", "ubuntu-delta-20260101-120000.tar.gz"),
+            backups.map { it.name },
+        )
+        assertEquals("hash-new", backups[0].hash)
+        assertEquals("缺失校验旁文件应显示占位符", StorageBridge.HASH_MISSING, backups[1].hash)
+        assertEquals(checksum.uri, backups[0].checksumUri)
+        assertNull(backups[1].checksumUri)
+        assertEquals(200L, backups[0].size)
+        assertEquals(100L, backups[1].size)
+        val expectedOld =
+            LocalDateTime
+                .of(2026, 1, 1, 12, 0, 0)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        assertEquals(expectedOld, backups[1].timestamp)
+    }
+
+    private class PublicBackupsDownloads(
+        private val files: List<ExportedFile>,
+        private val texts: Map<Uri, String> = emptyMap(),
+    ) : DownloadsStore {
+        override fun export(
+            source: File,
+            relativePath: String,
+            mime: String,
+        ): Uri? = null
+
+        override fun list(
+            relativePath: String,
+            namePrefix: String,
+            suffix: String,
+        ): List<ExportedFile> = files.filter { it.name.startsWith(namePrefix) && it.name.endsWith(suffix, ignoreCase = true) }
+
+        override fun open(uri: Uri): InputStream? = texts[uri]?.byteInputStream()
+
+        override fun delete(uri: Uri): Boolean = true
+    }
+
+    @Test
     fun `外置存储不可用时返回不可用`() {
         val space = StorageBridge.externalSpace(context, null)
         assertFalse("null 目录应判定为不可用", space.available)

@@ -40,6 +40,16 @@ data class StorageSpace(
 /** 应用专属备份目录中尚未持久化到公共存储的文件分类。 */
 enum class LocalBackupKind { UBUNTU_ENV, ROOTFS, PROJECT }
 
+/** 公共备份目录中可恢复的 Ubuntu 增量备份及其校验值。 */
+data class ExportedBackup(
+    val name: String,
+    val uri: Uri,
+    val checksumUri: Uri?,
+    val hash: String,
+    val timestamp: Long,
+    val size: Long,
+)
+
 /** 应用专属备份目录中尚未持久化到公共存储的备份文件。 */
 data class LocalBackup(
     val name: String,
@@ -167,6 +177,28 @@ class StorageBridge(
         suffix: String,
     ): List<ExportedFile> = downloads.list(relativePath, namePrefix, suffix)
 
+    /** 列出公共备份目录中的 Ubuntu 增量备份（合并 .sha256 校验值），按时间降序。 */
+    fun listExportedBackups(): List<ExportedBackup> {
+        val entries = downloads.list(BACKUP_RELATIVE_PATH, BackupPaths.INCREMENTAL_PREFIX, "")
+        val checksums =
+            entries
+                .filter { it.name.endsWith(BackupPaths.CHECKSUM_SUFFIX, ignoreCase = true) }
+                .associateBy { it.name }
+        return entries
+            .filter { BackupPaths.isIncrementalBackup(it.name) }
+            .map { file ->
+                val sidecar = checksums[file.name + BackupPaths.CHECKSUM_SUFFIX]
+                ExportedBackup(
+                    name = file.name,
+                    uri = file.uri,
+                    checksumUri = sidecar?.uri,
+                    hash = sidecar?.let { readExportedChecksum(it.uri) } ?: HASH_MISSING,
+                    timestamp = BackupPaths.backupTimestamp(file.name) ?: file.lastModified,
+                    size = file.size,
+                )
+            }.sortedWith(compareByDescending<ExportedBackup> { it.timestamp }.thenByDescending { it.name })
+    }
+
     /** 列出应用专属备份目录中的备份文件（.sha256 校验旁文件合并到对应归档），按时间降序。 */
     fun listLocalBackups(): List<LocalBackup> {
         val files = BackupPaths.localDir(guestRoot).listFiles() ?: return emptyList()
@@ -217,15 +249,22 @@ class StorageBridge(
     private fun readChecksum(file: File): String {
         if (!file.isFile) return HASH_MISSING
         return runCatching {
-            file
-                .bufferedReader()
-                .use { it.readLine() }
-                ?.trim()
-                ?.substringBefore(' ')
-                ?.takeIf { it.isNotEmpty() }
-                ?: HASH_MISSING
+            parseChecksumLine(file.bufferedReader().use { it.readLine() })
         }.getOrDefault(HASH_MISSING)
     }
+
+    /** 读取公共备份校验文件首行首列哈希；缺失或读取失败返回占位符。 */
+    private fun readExportedChecksum(uri: Uri): String =
+        runCatching {
+            parseChecksumLine(openExported(uri)?.bufferedReader()?.use { it.readLine() })
+        }.getOrDefault(HASH_MISSING)
+
+    private fun parseChecksumLine(line: String?): String =
+        line
+            ?.trim()
+            ?.substringBefore(' ')
+            ?.takeIf { it.isNotEmpty() }
+            ?: HASH_MISSING
 
     /** 读取公共 Download 里的本应用文件。 */
     fun openExported(uri: Uri): java.io.InputStream? = downloads.open(uri)

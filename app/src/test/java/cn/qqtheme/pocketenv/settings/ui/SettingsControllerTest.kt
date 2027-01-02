@@ -234,20 +234,50 @@ class SettingsControllerTest {
         }
 
     @Test
-    fun `恢复时优先列出备份目录里的归档`() =
+    fun `恢复时列出公共备份目录的增量备份及元数据`() =
         runBlocking {
+            val oldUri = Uri.parse("content://downloads/old")
+            val newUri = Uri.parse("content://downloads/new")
+            val checksumUri = Uri.parse("content://downloads/new.sha256")
+            val oldTime =
+                java.time.LocalDateTime
+                    .of(2026, 1, 1, 12, 0, 0)
+                    .atZone(java.time.ZoneId.systemDefault())
+                    .toInstant()
+                    .toEpochMilli()
             val downloads =
                 FakeDownloads(
-                    listOf(ExportedFile("ubuntu-delta-1.tar.gz", Uri.parse("content://downloads/1"), 1, 0)),
+                    listOf(
+                        ExportedFile("ubuntu-delta-20260101-120000.tar.gz", oldUri, 100, oldTime),
+                        ExportedFile("ubuntu-delta-20260102-120000.tar.gz", newUri, 200, oldTime),
+                        ExportedFile("ubuntu-delta-20260102-120000.tar.gz.sha256", checksumUri, 70, oldTime),
+                        ExportedFile("rootfs.tar.gz", Uri.parse("content://downloads/rootfs"), 300, oldTime),
+                    ),
+                    contents = mapOf(checksumUri to "hash-new  ubuntu-delta-20260102-120000.tar.gz\n"),
                 )
             controller.storage = StorageBridge(app, downloads)
 
             controller.onRestore()
 
-            await { viewModel.ui.dialog is DialogState.Choose }
+            await { viewModel.ui.dialog is DialogState.RestoreBackups }
+            val dialog = viewModel.ui.dialog as DialogState.RestoreBackups
+            assertEquals(app.getString(R.string.settings_restore_pick_system), dialog.pickerLabel)
             assertEquals(
-                listOf("ubuntu-delta-1.tar.gz"),
-                (viewModel.ui.dialog as DialogState.Choose).options,
+                listOf("ubuntu-delta-20260102-120000.tar.gz", "ubuntu-delta-20260101-120000.tar.gz"),
+                dialog.items.map { it.name },
+            )
+            assertTrue("应展示 hash", dialog.items[0].hash.contains("hash-new"))
+            assertTrue("缺失校验应显示未提供", dialog.items[1].hash.contains(app.getString(R.string.settings_restore_copy_sha_missing)))
+            assertTrue("应展示时间", dialog.items[0].time.contains("2026-01-02 12:00"))
+            assertTrue("应展示大小", dialog.items[0].size.contains("200"))
+
+            // 首项为系统文件选择器，备份项下标从 1 开始
+            viewModel.onDialogEvent(DialogEvent.RestoreBackupPicked(2))
+
+            await { viewModel.ui.dialog is DialogState.Confirm }
+            assertTrue(
+                "确认文案应含所选备份",
+                (viewModel.ui.dialog as DialogState.Confirm).message.contains("ubuntu-delta-20260101-120000.tar.gz"),
             )
         }
 
@@ -990,6 +1020,7 @@ class SettingsControllerTest {
 
     private class FakeDownloads(
         private val files: List<ExportedFile>,
+        private val contents: Map<Uri, String> = emptyMap(),
     ) : DownloadsStore {
         override fun export(
             source: File,
@@ -1003,7 +1034,7 @@ class SettingsControllerTest {
             suffix: String,
         ): List<ExportedFile> = files.filter { it.name.startsWith(namePrefix) && it.name.endsWith(suffix, ignoreCase = true) }
 
-        override fun open(uri: Uri): InputStream? = null
+        override fun open(uri: Uri): InputStream? = contents[uri]?.byteInputStream()
 
         override fun delete(uri: Uri): Boolean = true
     }

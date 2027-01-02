@@ -295,6 +295,22 @@ sealed interface DialogState {
         val size: String,
         val modifiedAt: String,
     )
+
+    /** 公共备份目录中的可选恢复列表：单选一个备份后确认恢复；[pickerLabel] 非空时首项为系统文件选择器兜底。 */
+    data class RestoreBackups(
+        val title: String,
+        val items: List<RestoreBackupItem>,
+        val confirmLabel: String,
+        val pickerLabel: String? = null,
+    ) : DialogState
+
+    /** 单个公共备份的展示文案：文件名、hash、时间、大小。 */
+    data class RestoreBackupItem(
+        val name: String,
+        val hash: String,
+        val time: String,
+        val size: String,
+    )
 }
 
 /** [ChangeSet] 的动作模式：提交（带提交消息）或舍弃（丢弃未提交更改）。 */
