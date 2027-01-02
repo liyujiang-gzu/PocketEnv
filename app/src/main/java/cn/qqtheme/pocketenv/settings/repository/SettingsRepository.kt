@@ -477,13 +477,19 @@ open class SettingsRepository(
         @JvmStatic
         fun isIncrementalBackup(name: String): Boolean = name.startsWith(INCREMENTAL_PREFIX) && name.endsWith(".tar.gz", ignoreCase = true)
 
+        /** 是否带可恢复归档扩展名（不校验路径分隔符）。 */
+        @JvmStatic
+        fun hasBackupExtension(name: String): Boolean {
+            val lower = name.lowercase(java.util.Locale.ROOT)
+            return lower.endsWith(".tar.gz") || lower.endsWith(".tgz")
+        }
+
         /** 是否为可恢复归档文件名（拒绝路径分隔符与目录逃逸）。 */
         @JvmStatic
         fun isRestoreArchiveName(name: String): Boolean {
             if (name.isEmpty() || name == "." || name == "..") return false
             if (name.contains('/') || name.contains('\\')) return false
-            val lower = name.lowercase(java.util.Locale.ROOT)
-            return lower.endsWith(".tar.gz") || lower.endsWith(".tgz")
+            return hasBackupExtension(name)
         }
 
         private const val AUTHORITY_EXTERNAL = "com.android.externalstorage.documents"
