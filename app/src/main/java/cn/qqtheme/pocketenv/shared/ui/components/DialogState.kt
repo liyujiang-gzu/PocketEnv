@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -551,6 +552,8 @@ private fun BrowserConfigDialog(
                             selected = selected == option.id,
                             enabled = option.installed,
                             onClick = if (option.installed) ({ selected = option.id }) else null,
+                            // 禁用的单选不带最小触摸尺寸，固定占位让三行单选圈与文本左对齐
+                            modifier = Modifier.size(48.dp),
                         )
                         Text(
                             text = option.label,
@@ -568,6 +571,7 @@ private fun BrowserConfigDialog(
                         )
                         TextButton(
                             onClick = { onEvent(DialogEvent.BrowserActionPressed(option.id)) },
+                            colors = ButtonDefaults.textButtonColors(contentColor = if (option.installed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary),
                             modifier = Modifier.testTag(TestTags.dialogBrowserAction(option.id)),
                         ) {
                             Text(
