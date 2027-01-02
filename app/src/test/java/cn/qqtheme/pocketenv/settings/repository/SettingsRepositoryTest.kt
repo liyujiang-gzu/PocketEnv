@@ -13,16 +13,24 @@
 package cn.qqtheme.pocketenv.settings.repository
 
 import android.content.Context
+import android.net.Uri
 import cn.qqtheme.pocketenv.api.GuestScriptApi
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.shared.model.Shell
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.io.File
 import java.util.function.Consumer
 
 /** 设置页仓库经 [GuestScriptApi] 执行 guest 脚本。 */
@@ -30,6 +38,80 @@ import java.util.function.Consumer
 @Config(sdk = [35])
 class SettingsRepositoryTest {
     private val context: Context = RuntimeEnvironment.getApplication()
+
+    @Before
+    fun clearRestoreDir() {
+        StorageBridge(context).restoreDir.deleteRecursively()
+    }
+
+    @After
+    fun cleanRestoreDir() {
+        StorageBridge(context).restoreDir.deleteRecursively()
+    }
+
+    @Test
+    fun `恢复命令仅在成功后清理归档与校验旁文件`() {
+        val repo = SettingsRepository(context)
+        val guestPath = "/tmp/pocketenv-restore/a 'b'.tar.gz"
+        val quoted = Shell.quote(guestPath)
+
+        assertEquals(
+            "ubox-restore $quoted && rm -f $quoted ${Shell.quote(guestPath + ".sha256")}",
+            repo.restoreCommand(guestPath),
+        )
+    }
+
+    @Test
+    fun `复制恢复归档落到 files restore 并使用原文件名`() {
+        val repo = SettingsRepository(context)
+        val uri = Uri.parse("content://cn.qqtheme.pocketenv.test/restore-copy")
+        Shadows.shadowOf(context.contentResolver).registerInputStream(uri, "archive".byteInputStream())
+
+        val archive = repo.copyRestoreArchive(uri, "ubuntu-delta.tar.gz")
+
+        val dir = StorageBridge(context).restoreDir
+        assertEquals(File(dir, "ubuntu-delta.tar.gz"), archive)
+        assertEquals("archive", archive.readText())
+    }
+
+    @Test
+    fun `扫描待恢复副本按时间倒序并读取校验旁文件`() {
+        val repo = SettingsRepository(context)
+        val dir = StorageBridge(context).restoreDir.apply { mkdirs() }
+        val old = File(dir, "old.tar.gz").apply { writeText("old") }
+        val latest = File(dir, "new.tgz").apply { writeText("newer") }
+        File(dir, "new.tgz.sha256").writeText("abcdef0123456789  new.tgz\n")
+        File(dir, "old.tar.gz.sha256").writeText("\n")
+        File(dir, "ignore.tar.gz.part").writeText("part")
+        File(dir, "notes.txt").writeText("note")
+        old.setLastModified(1_000L)
+        latest.setLastModified(2_000L)
+
+        val copies = repo.listRestoreCopies()
+
+        assertEquals(listOf("new.tgz", "old.tar.gz"), copies.map { it.name })
+        assertEquals("abcdef0123456789", copies[0].sha256)
+        assertEquals(5L, copies[0].size)
+        assertEquals(2_000L, copies[0].modifiedAt)
+        assertNull("空白校验旁文件视为未提供", copies[1].sha256)
+    }
+
+    @Test
+    fun `删除恢复副本同时删除校验旁文件并拒绝越界名称`() {
+        val repo = SettingsRepository(context)
+        val dir = StorageBridge(context).restoreDir.apply { mkdirs() }
+        val archive = File(dir, "ubuntu-delta.tar.gz").apply { writeText("archive") }
+        val sidecar = File(dir, "ubuntu-delta.tar.gz.sha256").apply { writeText("hash") }
+        val other = File(dir, "keep.tar.gz").apply { writeText("other") }
+
+        assertFalse(repo.deleteRestoreCopy("../keep.tar.gz"))
+        assertFalse(repo.deleteRestoreCopy("nested/keep.tar.gz"))
+        assertTrue(repo.deleteRestoreCopy(archive.name))
+
+        assertFalse(archive.exists())
+        assertFalse(sidecar.exists())
+        assertTrue("不得误删其他副本", other.exists())
+    }
 
     @Test
     fun `状态检测脚本经注入接口执行`() {

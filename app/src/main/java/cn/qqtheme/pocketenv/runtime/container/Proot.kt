@@ -150,6 +150,11 @@ class Proot(
         storage.prepareGuestDirs()
         bind(argv, storage.guestRoot.absolutePath, StorageBridge.SDCARD)
         bind(argv, storage.guestRoot.absolutePath, StorageBridge.EXTERNAL_STORAGE)
+        if (storage.restoreDir.isDirectory) {
+            val mountPoint = File(rootfs.rootfs, StorageBridge.RESTORE_GUEST_DIR.removePrefix("/"))
+            mountPoint.mkdirs()
+            bind(argv, storage.restoreDir.absolutePath, StorageBridge.RESTORE_GUEST_DIR)
+        }
         argv.add("/usr/bin/env")
         argv.add("-i")
         argv.add("HOME=/root")

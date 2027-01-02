@@ -45,6 +45,7 @@ import cn.qqtheme.pocketenv.runtime.provider.SafAccess
 import cn.qqtheme.pocketenv.runtime.storage.DownloadsStore
 import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
+import cn.qqtheme.pocketenv.settings.repository.RestoreCopy
 import cn.qqtheme.pocketenv.settings.repository.RootfsDownloadResult
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.model.AppLanguage
@@ -113,6 +114,7 @@ class SettingsControllerTest {
             .clear()
             .commit()
         LocaleOverride.applyToApplication(app, AppLanguage.SYSTEM)
+        StorageBridge(app).restoreDir.deleteRecursively()
         activityController = Robolectric.buildActivity(ComponentActivity::class.java).setup()
         activity = activityController.get()
         host = FakeHost(activity)
@@ -127,6 +129,7 @@ class SettingsControllerTest {
     fun tearDown() {
         SnackbarManager.dismissCurrent()
         SnackbarManager.clearQueue()
+        StorageBridge(app).restoreDir.deleteRecursively()
         Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         runCatching { activityController.destroy() }
     }
@@ -554,7 +557,8 @@ class SettingsControllerTest {
         await { navigator.routes.isNotEmpty() }
         assertEquals(0, ssh.stopCalls)
         assertEquals(listOf("navigate"), navigator.events)
-        assertEquals("ubox-restore " + Shell.quote("/sdcard/Download/backups/restore-$name"), navigator.routes.single().command)
+        val guestPath = StorageBridge.RESTORE_GUEST_DIR + "/" + name
+        assertEquals(repository.restoreCommand(guestPath), navigator.routes.single().command)
     }
 
     @Test
@@ -569,7 +573,8 @@ class SettingsControllerTest {
         await { navigator.routes.isNotEmpty() }
         assertEquals(1, ssh.stopCalls)
         assertEquals(listOf("stopSsh", "navigate"), navigator.events)
-        assertEquals("ubox-restore " + Shell.quote("/sdcard/Download/backups/restore-$name"), navigator.routes.single().command)
+        val guestPath = StorageBridge.RESTORE_GUEST_DIR + "/" + name
+        assertEquals(repository.restoreCommand(guestPath), navigator.routes.single().command)
     }
 
     @Test
@@ -585,6 +590,129 @@ class SettingsControllerTest {
         assertEquals(1, ssh.stopCalls)
         assertEquals(listOf("stopSsh", "navigate"), navigator.events)
     }
+
+    @Test
+    fun `进入设置页检测到待恢复副本时按时间倒序展示信息`() =
+        runBlocking {
+            val dir = StorageBridge(app).restoreDir.apply { mkdirs() }
+            val old = File(dir, "old.tar.gz").apply { writeText("old") }
+            val latest = File(dir, "new.tgz").apply { writeText("newer") }
+            File(dir, "new.tgz.sha256").writeText("abc123  new.tgz\n")
+            old.setLastModified(1_000L)
+            latest.setLastModified(2_000L)
+
+            controller.onAttach()
+
+            await { viewModel.ui.dialog is DialogState.RestoreCopies }
+            val dialog = viewModel.ui.dialog as DialogState.RestoreCopies
+            assertEquals(listOf("new.tgz", "old.tar.gz"), dialog.items.map { it.name })
+            assertEquals("abc123", dialog.items[0].sha256)
+            assertTrue("应展示大小", dialog.items[0].size.isNotEmpty())
+            assertTrue("应展示修改时间", dialog.items[0].modifiedAt.isNotEmpty())
+            assertTrue("缺失校验值由渲染层显示未提供", dialog.items[1].sha256.isEmpty())
+        }
+
+    @Test
+    fun `进入设置页无待恢复副本时不弹窗`() =
+        runBlocking {
+            controller.onAttach()
+
+            await { repository.listCalls > 0 }
+            assertNull(viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `待恢复副本读取失败时不阻断设置页`() =
+        runBlocking {
+            repository.listError = IOException("denied")
+            controller.onAttach()
+
+            await { repository.listCalls > 0 }
+            assertNull(viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `重新恢复先弹确认框确认后停SSH并跳终端执行带清理恢复命令`() =
+        runBlocking {
+            val name = "ubuntu-delta.tar.gz"
+            val archive =
+                File(StorageBridge(app).restoreDir.apply { mkdirs() }, name).apply {
+                    writeText("backup")
+                }
+            val ssh = FakeSshApi(running = true, events = navigator.events)
+            host.connect(ssh)
+
+            controller.onAttach()
+            await { viewModel.ui.dialog is DialogState.RestoreCopies }
+            controller.onDialogEvent(DialogEvent.RestoreCopyRestoreClicked(name))
+            val confirm = viewModel.ui.dialog as DialogState.Confirm
+            assertEquals(app.getString(R.string.settings_restore_title), confirm.title)
+            assertEquals(app.getString(R.string.settings_restore_message, name), confirm.message)
+            assertEquals("确认前不应停止 SSH", 0, ssh.stopCalls)
+
+            controller.onDialogEvent(DialogEvent.ConfirmPressed)
+
+            await { navigator.routes.isNotEmpty() }
+            assertEquals(1, ssh.stopCalls)
+            assertEquals(listOf("stopSsh", "navigate"), navigator.events)
+            val guestPath = StorageBridge.RESTORE_GUEST_DIR + "/" + name
+            val quoted = Shell.quote(guestPath)
+            assertEquals(
+                "ubox-restore $quoted && rm -f $quoted ${Shell.quote(guestPath + ".sha256")}",
+                navigator.routes.single().command,
+            )
+            assertTrue("宿主副本保留到 guest 命令成功清理", archive.isFile)
+        }
+
+    @Test
+    fun `删除副本二次确认后删除归档与旁文件并刷新剩余列表`() =
+        runBlocking {
+            val dir = StorageBridge(app).restoreDir.apply { mkdirs() }
+            val old = File(dir, "old.tar.gz").apply { writeText("old") }
+            val sidecar = File(dir, "old.tar.gz.sha256").apply { writeText("hash") }
+            val latest = File(dir, "new.tgz").apply { writeText("new") }
+            old.setLastModified(1_000L)
+            latest.setLastModified(2_000L)
+
+            controller.onAttach()
+            await { viewModel.ui.dialog is DialogState.RestoreCopies }
+
+            controller.onDialogEvent(DialogEvent.RestoreCopyDeleteClicked(old.name))
+            val confirm = viewModel.ui.dialog as DialogState.Confirm
+            assertEquals(app.getString(R.string.settings_restore_copy_delete_title), confirm.title)
+            assertTrue("删除确认需危险色", confirm.danger)
+            assertTrue("确认前不得删除归档或旁文件", old.exists() && sidecar.exists())
+
+            controller.onDialogEvent(DialogEvent.ConfirmPressed)
+
+            await { (viewModel.ui.dialog as? DialogState.RestoreCopies)?.items?.map { it.name } == listOf("new.tgz") }
+            assertFalse(old.exists())
+            assertFalse(sidecar.exists())
+            assertTrue(latest.exists())
+
+            controller.onDialogEvent(DialogEvent.RestoreCopyDeleteClicked(latest.name))
+            controller.onDialogEvent(DialogEvent.ConfirmPressed)
+
+            await { repository.deleteCalls >= 2 && !latest.exists() && viewModel.ui.dialog == null }
+            assertNull(viewModel.ui.dialog)
+        }
+
+    @Test
+    fun `删除副本失败时保留文件并提示错误`() =
+        runBlocking {
+            val dir = StorageBridge(app).restoreDir.apply { mkdirs() }
+            val archive = File(dir, "keep.tar.gz").apply { writeText("archive") }
+            repository.deleteOverride = false
+
+            controller.onAttach()
+            await { viewModel.ui.dialog is DialogState.RestoreCopies }
+            controller.onDialogEvent(DialogEvent.RestoreCopyDeleteClicked(archive.name))
+            controller.onDialogEvent(DialogEvent.ConfirmPressed)
+
+            await { SnackbarManager.lastMessage?.type == SnackbarType.ERROR }
+            assertTrue("删除失败必须保留文件", archive.exists())
+            assertTrue("删除失败后仍展示待恢复列表", viewModel.ui.dialog is DialogState.RestoreCopies)
+        }
 
     @Test
     fun `切换 Ubuntu 访问授权写入状态并回读持久化结果`() {
@@ -784,7 +912,7 @@ class SettingsControllerTest {
         return uri
     }
 
-    private fun archiveFile(name: String): File = StorageBridge(app).guestToHost("/sdcard/Download/backups/restore-$name")!!
+    private fun archiveFile(name: String): File = File(StorageBridge(app).restoreDir, name)
 
     /** 推进主线程让落盘协程继续，并轮询 DataStore 收敛；30s 超时容错满载。 */
     private fun awaitPersistedSaf(expected: Boolean) {
@@ -814,6 +942,28 @@ class SettingsControllerTest {
 
         @Volatile
         var downloadCalls = 0
+
+        @Volatile
+        var listCalls = 0
+
+        @Volatile
+        var listError: Exception? = null
+
+        @Volatile
+        var deleteCalls = 0
+
+        var deleteOverride: Boolean? = null
+
+        override fun listRestoreCopies(): List<RestoreCopy> {
+            listCalls++
+            listError?.let { throw it }
+            return super.listRestoreCopies()
+        }
+
+        override fun deleteRestoreCopy(name: String): Boolean {
+            deleteCalls++
+            return deleteOverride ?: super.deleteRestoreCopy(name)
+        }
 
         override fun statusScriptOutput(): String {
             statusCalls++

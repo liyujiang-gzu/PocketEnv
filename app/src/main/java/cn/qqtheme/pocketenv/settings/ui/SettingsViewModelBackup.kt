@@ -20,6 +20,7 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.runtime.storage.ExportedFile
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.runtime.storage.StorageSpace
+import cn.qqtheme.pocketenv.settings.repository.RestoreCopy
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
 import cn.qqtheme.pocketenv.shared.state.DialogEvent
 import cn.qqtheme.pocketenv.shared.state.DialogState
@@ -28,6 +29,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 // 设置页备份/恢复/重置：备份归档导出、从系统选择器恢复、环境重置确认链。按域拆自 SettingsViewModel（扩展函数），状态与弹窗基础设施仍在该类。
 
@@ -37,6 +41,124 @@ fun SettingsViewModel.copyRestoreArchive(
     name: String,
     checksumUri: Uri? = null,
 ): java.io.File = repository.copyRestoreArchive(uri, name, checksumUri)
+
+/** 恢复命令：仅恢复成功时清理宿主机副本与校验旁文件。 */
+fun SettingsViewModel.restoreCommand(guestPath: String): String = repository.restoreCommand(guestPath)
+
+/** 进入设置页时扫描待恢复副本；有副本则弹窗列出，无副本或读取失败不打断页面。 */
+fun SettingsViewModel.checkPendingRestoreCopies(onRestore: (File) -> Unit) {
+    viewModelScope.launch {
+        val copies =
+            withContext(Dispatchers.IO) {
+                runCatching { repository.listRestoreCopies() }.getOrDefault(emptyList())
+            }
+        if (copies.isEmpty() || ui.dialog != null) return@launch
+        showRestoreCopies(copies, onRestore)
+    }
+}
+
+/** 展示待恢复副本列表；逐项提供重新恢复与删除，稍后处理即关闭弹窗。 */
+private fun SettingsViewModel.showRestoreCopies(
+    copies: List<RestoreCopy>,
+    onRestore: (File) -> Unit,
+) {
+    val timeFormat = SimpleDateFormat(RESTORE_TIME_PATTERN, Locale.getDefault())
+    val items =
+        copies.map { copy ->
+            DialogState.RestoreCopyItem(
+                name = copy.name,
+                sha256 = copy.sha256.orEmpty(),
+                size = Formatter.formatFileSize(context, copy.size),
+                modifiedAt = timeFormat.format(Date(copy.modifiedAt)),
+            )
+        }
+    showDialog(
+        DialogState.RestoreCopies(
+            title = context.getString(R.string.settings_restore_copies_title),
+            message = context.getString(R.string.settings_restore_copies_message),
+            items = items,
+            restoreLabel = context.getString(R.string.settings_restore_copies_restore),
+            deleteLabel = context.getString(R.string.settings_restore_copies_delete),
+            dismissLabel = context.getString(R.string.settings_restore_copies_later),
+        ),
+    ) { event ->
+        when (event) {
+            is DialogEvent.RestoreCopyRestoreClicked -> confirmRestoreCopy(event.name, onRestore)
+            is DialogEvent.RestoreCopyDeleteClicked -> confirmDeleteRestoreCopy(event.name, onRestore)
+            else -> Unit
+        }
+    }
+}
+
+/** 复用现有副本重新恢复：保留覆盖风险确认，确认后回调宿主停止 SSH 并进入终端执行恢复。 */
+private fun SettingsViewModel.confirmRestoreCopy(
+    name: String,
+    onRestore: (File) -> Unit,
+) {
+    if (!SettingsRepository.isRestoreArchiveName(name)) return
+    showDialog(
+        DialogState.Confirm(
+            context.getString(R.string.settings_restore_title),
+            context.getString(R.string.settings_restore_message, name),
+            context.getString(R.string.settings_restore_confirm),
+            false,
+            context.getString(R.string.dialog_cancel),
+        ),
+    ) { event ->
+        if (event is DialogEvent.ConfirmPressed) {
+            clearDialog()
+            onRestore(File(StorageBridge(context).restoreDir, name))
+        }
+    }
+}
+
+/** 删除副本需二次确认；成功后提示并刷新剩余列表，失败保留文件并提示错误。 */
+private fun SettingsViewModel.confirmDeleteRestoreCopy(
+    name: String,
+    onRestore: (File) -> Unit,
+) {
+    if (!SettingsRepository.isRestoreArchiveName(name)) return
+    showDialog(
+        DialogState.Confirm(
+            context.getString(R.string.settings_restore_copy_delete_title),
+            context.getString(R.string.settings_restore_copy_delete_message, name),
+            context.getString(R.string.settings_restore_copy_delete_confirm),
+            danger = true,
+            dismissLabel = context.getString(R.string.dialog_cancel),
+        ),
+    ) { event ->
+        if (event is DialogEvent.ConfirmPressed) {
+            clearDialog()
+            deleteRestoreCopy(name, onRestore)
+        }
+    }
+}
+
+private fun SettingsViewModel.deleteRestoreCopy(
+    name: String,
+    onRestore: (File) -> Unit,
+) {
+    viewModelScope.launch {
+        val (deleted, remaining) =
+            withContext(Dispatchers.IO) {
+                val removed = runCatching { repository.deleteRestoreCopy(name) }.getOrDefault(false)
+                val left = runCatching { repository.listRestoreCopies() }.getOrDefault(emptyList())
+                removed to left
+            }
+        if (deleted) {
+            SnackbarManager.success(context.getString(R.string.settings_restore_copy_deleted))
+        } else {
+            SnackbarManager.error(context.getString(R.string.settings_restore_copy_delete_failed))
+        }
+        if (remaining.isEmpty()) {
+            clearDialog()
+        } else {
+            showRestoreCopies(remaining, onRestore)
+        }
+    }
+}
+
+private const val RESTORE_TIME_PATTERN = "yyyy-MM-dd HH:mm"
 
 /** 备份目录里的归档选择弹窗。 */
 fun SettingsViewModel.showRestoreList(

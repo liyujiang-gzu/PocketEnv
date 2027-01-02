@@ -50,6 +50,14 @@ data class RootfsDownloadResult(
     val exported: Boolean,
 )
 
+/** 待恢复副本：文件名、可选校验值、大小（字节）与修改时间（毫秒）。 */
+data class RestoreCopy(
+    val name: String,
+    val sha256: String?,
+    val size: Long,
+    val modifiedAt: Long,
+)
+
 /**
  * 设置页数据源：封装对 guest（UbuntuProcess 脚本）与本地 prefs/文件/网络的访问。
  *
@@ -281,18 +289,18 @@ open class SettingsRepository(
 
     // ---------------- 备份/恢复 ----------------
 
-    /** 复制备份文件到应用外部目录并校验；返回目标归档文件。 */
+    /** 复制备份文件到待恢复副本目录并校验；返回目标归档文件。 */
     fun copyRestoreArchive(
         uri: Uri,
         name: String,
         checksumUri: Uri? = null,
     ): File {
-        val dir = BackupPaths.localDir(StorageBridge(context).guestRoot)
+        val dir = StorageBridge(context).restoreDir
         if (!dir.isDirectory && !dir.mkdirs()) {
             throw IOException(context.getString(R.string.settings_restore_mktmp_failed, dir))
         }
-        val archive = File(dir, "restore-$name")
-        val partial = File(dir, "restore-$name.part")
+        val archive = File(dir, name)
+        val partial = File(dir, "$name.part")
         val sidecar = File(archive.path + ".sha256")
         sidecar.delete() // 避免上一次选择留下的旧校验文件误伤本次归档
         val input =
@@ -408,8 +416,53 @@ open class SettingsRepository(
         return RootfsDownloadResult(file, exported)
     }
 
-    /** 恢复归档的 shell 命令（guest 路径，带路径转义）。 */
-    fun restoreCommand(guestPath: String): String = "ubox-restore " + Shell.quote(guestPath)
+    /** 恢复归档的 shell 命令（guest 路径，带路径转义）；仅恢复成功时清理归档与校验旁文件。 */
+    fun restoreCommand(guestPath: String): String {
+        val quoted = Shell.quote(guestPath)
+        return "ubox-restore $quoted && rm -f $quoted ${Shell.quote(guestPath + ".sha256")}"
+    }
+
+    /** 扫描待恢复副本：仅 `.tar.gz`/`.tgz`，按修改时间倒序；校验值取同名 `.sha256` 首字段，缺失为 null。 */
+    open fun listRestoreCopies(): List<RestoreCopy> {
+        val dir = StorageBridge(context).restoreDir
+        val files = dir.listFiles() ?: return emptyList()
+        return files
+            .asSequence()
+            .filter { it.isFile && isRestoreArchiveName(it.name) }
+            .map { file ->
+                RestoreCopy(
+                    name = file.name,
+                    sha256 = readRestoreSha256(File(dir, file.name + ".sha256")),
+                    size = file.length(),
+                    modifiedAt = file.lastModified(),
+                )
+            }.sortedWith(compareByDescending<RestoreCopy> { it.modifiedAt }.thenBy { it.name })
+            .toList()
+    }
+
+    private fun readRestoreSha256(sidecar: File): String? {
+        if (!sidecar.isFile) return null
+        return runCatching {
+            sidecar
+                .readText()
+                .trim()
+                .split(Regex("\\s+"))
+                .firstOrNull()
+                ?.takeIf { it.isNotEmpty() }
+        }.getOrNull()
+    }
+
+    /** 删除待恢复副本及其校验旁文件；越界名或非归档文件拒绝删除。 */
+    open fun deleteRestoreCopy(name: String): Boolean {
+        if (!isRestoreArchiveName(name)) return false
+        val dir = StorageBridge(context).restoreDir
+        val archive = File(dir, name)
+        if (archive.parentFile != dir || !archive.isFile) return false
+        val sidecar = File(dir, name + ".sha256")
+        val removed = archive.delete()
+        if (removed && sidecar.isFile) sidecar.delete()
+        return removed && !sidecar.exists()
+    }
 
     // ---------------- 版本更新 ----------------
 
@@ -423,6 +476,21 @@ open class SettingsRepository(
         /** 是否为本应用生成的增量备份归档。 */
         @JvmStatic
         fun isIncrementalBackup(name: String): Boolean = name.startsWith(INCREMENTAL_PREFIX) && name.endsWith(".tar.gz", ignoreCase = true)
+
+        /** 是否带可恢复归档扩展名（不校验路径分隔符）。 */
+        @JvmStatic
+        fun hasBackupExtension(name: String): Boolean {
+            val lower = name.lowercase(java.util.Locale.ROOT)
+            return lower.endsWith(".tar.gz") || lower.endsWith(".tgz")
+        }
+
+        /** 是否为可恢复归档文件名（拒绝路径分隔符与目录逃逸）。 */
+        @JvmStatic
+        fun isRestoreArchiveName(name: String): Boolean {
+            if (name.isEmpty() || name == "." || name == "..") return false
+            if (name.contains('/') || name.contains('\\')) return false
+            return hasBackupExtension(name)
+        }
 
         private const val AUTHORITY_EXTERNAL = "com.android.externalstorage.documents"
         private const val AUTHORITY_DOWNLOADS = "com.android.providers.downloads.documents"

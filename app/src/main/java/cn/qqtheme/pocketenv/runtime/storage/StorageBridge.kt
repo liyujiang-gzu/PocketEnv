@@ -56,6 +56,13 @@ class StorageBridge(
             GUEST_ROOT_NAME,
         )
 
+    /** 待恢复副本目录（应用专属外部目录下的 `restore/`）。 */
+    val restoreDir: File =
+        File(
+            appContext.getExternalFilesDir(null) ?: appContext.filesDir,
+            RESTORE_DIR_NAME,
+        )
+
     /** 确保 guest 可见的 Download 与 backups 目录存在。 */
     fun prepareGuestDirs(): Boolean {
         val download = File(guestRoot, DOWNLOAD_DIR_NAME)
@@ -90,6 +97,15 @@ class StorageBridge(
                 SDCARD + "/" + target.path.removePrefix(rootPath + File.separator)
             else -> null
         }
+    }
+
+    /** 待恢复副本换算为 guest 路径；必须为 [restoreDir] 直属的现存文件，否则返回 null。 */
+    fun restoreGuestPath(file: File): String? {
+        val root = runCatching { restoreDir.canonicalFile }.getOrElse { return null }
+        val target = runCatching { file.canonicalFile }.getOrElse { return null }
+        if (!target.isFile) return null
+        if (target.parentFile != root) return null
+        return RESTORE_GUEST_DIR + "/" + target.name
     }
 
     /** 把 guest 文件导出到公共 Download/backups；[deleteLocal] 为 true 时导出成功后删除应用内副本。 */
@@ -195,6 +211,12 @@ class StorageBridge(
 
         /** 应用专属目录下承载 guest `/sdcard` 的子目录名。 */
         private const val GUEST_ROOT_NAME = "sdcard"
+
+        /** 待恢复副本子目录名。 */
+        const val RESTORE_DIR_NAME = "restore"
+
+        /** 待恢复副本在 guest 内的挂载点。 */
+        const val RESTORE_GUEST_DIR = "/tmp/pocketenv-restore"
 
         /** 公共下载目录名。 */
         const val DOWNLOAD_DIR_NAME = BackupPaths.DOWNLOAD_DIR
