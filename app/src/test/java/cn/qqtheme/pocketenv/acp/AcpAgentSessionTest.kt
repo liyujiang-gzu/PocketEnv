@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
@@ -24,6 +25,7 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
+import java.io.InterruptedIOException
 import java.io.OutputStream
 import java.lang.Process
 import java.nio.file.Files
@@ -74,6 +76,29 @@ class AcpAgentSessionTest {
             command: String,
             cwd: String,
         ): Process = process
+    }
+
+    @Test
+    fun `进程流读取被close中断时正常结束不抛异常`() =
+        runBlocking<Unit> {
+            val input = InterruptingInputStream("first line\n".toByteArray())
+            val lines = mutableListOf<String>()
+
+            AcpAgentSession.processLines(input).collect { lines += it }
+
+            assertEquals(listOf("first line"), lines)
+        }
+
+    /** 读完给定内容后模拟 close() 从另一线程关闭流：下一次 read 抛 InterruptedIOException。 */
+    private class InterruptingInputStream(
+        private val data: ByteArray,
+    ) : InputStream() {
+        private var index = 0
+
+        override fun read(): Int {
+            if (index < data.size) return data[index++].toInt() and 0xFF
+            throw InterruptedIOException("read interrupted by close() on another thread")
+        }
     }
 
     @Test

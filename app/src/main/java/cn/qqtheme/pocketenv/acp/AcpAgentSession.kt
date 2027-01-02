@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
+import java.io.IOException
 import java.lang.Process
 
 /** ACP 会话最小契约：供派活状态机依赖与单测替换。 */
@@ -142,7 +143,7 @@ class AcpAgentSession private constructor(
             // stderr 只留诊断用：不读会塞满管道把子进程卡死。
             val stderr = StringBuilder()
             scope.launch {
-                proc.errorStream.bufferedReader().forEachLine { line ->
+                processLines(proc.errorStream).collect { line ->
                     synchronized(stderr) {
                         if (stderr.length < MAX_STDERR_CHARS) stderr.append(line).append('\n')
                     }
@@ -152,7 +153,7 @@ class AcpAgentSession private constructor(
                 StdioTransport(
                     scope,
                     Dispatchers.IO,
-                    inputFlow(proc),
+                    processLines(proc.inputStream),
                     { line ->
                         proc.outputStream.write((line + "\n").toByteArray())
                         proc.outputStream.flush()
@@ -188,15 +189,19 @@ class AcpAgentSession private constructor(
 
         private const val MAX_STDERR_CHARS = 8 * 1024
 
-        private fun inputFlow(proc: Process): Flow<String> {
-            val reader = proc.inputStream.bufferedReader()
-            return flow {
-                while (true) {
-                    val line = reader.readLine() ?: break
-                    emit(line)
+        /** 逐行读取进程流；close() 从另一线程关闭流导致 read 被中断时按正常退出处理。 */
+        internal fun processLines(input: java.io.InputStream): Flow<String> =
+            flow {
+                val reader = input.bufferedReader()
+                try {
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        emit(line)
+                    }
+                } catch (_: IOException) {
+                    // 进程退出或 close() 关闭流：读取被中断属预期结束，不向协程外抛异常
                 }
             }
-        }
     }
 }
 
