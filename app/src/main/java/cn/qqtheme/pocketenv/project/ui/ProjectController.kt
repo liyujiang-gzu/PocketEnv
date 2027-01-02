@@ -214,7 +214,10 @@ class ProjectController(
      * 加载完成后替换列表；抽屉仍打开时顺带刷新 Git 分组。
      */
     fun onVisible() {
-        if (hubReady && hubVisible) viewModel.refreshProjects(workspace, silent = true)
+        if (hubReady && hubVisible) {
+            viewModel.refreshProjects(workspace, silent = true)
+            viewModel.checkUnpersistedBackups()
+        }
         if (!ui.drawerOpen) return
         viewModel.openGitManagement(ui.gitDir ?: Projects.resolveWorkspace(workspace), silent = true)
     }
@@ -230,6 +233,7 @@ class ProjectController(
         gitCallbacks.refreshGit(true)
         refreshSshState()
         sessionDrawer.refreshSessions()
+        viewModel.checkUnpersistedBackups()
     }
 
     /**

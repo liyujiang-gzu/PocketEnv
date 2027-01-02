@@ -68,6 +68,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
@@ -100,6 +101,7 @@ fun PocketDialog(
         is DialogState.CredentialsList -> CredentialsListDialog(state, onEvent)
         is DialogState.GitLogList -> GitLogListDialog(state, onEvent)
         is DialogState.RestoreCopies -> RestoreCopiesDialog(state, onEvent)
+        is DialogState.LocalBackups -> LocalBackupsDialog(state, onEvent)
     }
 }
 
@@ -1152,6 +1154,92 @@ private fun RestoreCopiesDialog(
         },
         confirmButton = {},
         dismissButton = { DialogDismissButton(onDismiss = { onEvent(DialogEvent.Dismiss) }, label = state.dismissLabel) },
+    )
+}
+
+/** 未持久化备份列表：逐文件展示文件名、hash、时间、大小，并提供持久保存/删除备份。 */
+@Composable
+private fun LocalBackupsDialog(
+    state: DialogState.LocalBackups,
+    onEvent: (DialogEvent) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = { onEvent(DialogEvent.Dismiss) },
+        title = { Text(state.title) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.message.isNotEmpty()) {
+                    Text(
+                        text = state.message,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                state.items.forEach { item ->
+                    Column(
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(8.dp))
+                                .padding(12.dp)
+                                .testTag(TestTags.localBackupItem(item.id)),
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            text = item.category,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = item.name,
+                            style = MaterialTheme.typography.titleSmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = item.hash,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontFamily = FontFamily.Monospace,
+                        )
+                        Text(
+                            text = item.time,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text(
+                            text = item.size,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                        ) {
+                            TextButton(
+                                onClick = { onEvent(DialogEvent.LocalBackupSaveClicked(item.id)) },
+                                modifier = Modifier.testTag(TestTags.localBackupSave(item.id)),
+                            ) {
+                                Text(state.saveLabel, color = MaterialTheme.colorScheme.primary)
+                            }
+                            TextButton(
+                                onClick = { onEvent(DialogEvent.LocalBackupDeleteClicked(item.id)) },
+                                modifier = Modifier.testTag(TestTags.localBackupDelete(item.id)),
+                            ) {
+                                Text(state.deleteLabel, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            DialogDismissButton(
+                onDismiss = { onEvent(DialogEvent.Dismiss) },
+                label = state.dismissLabel ?: stringResource(R.string.dialog_cancel),
+            )
+        },
     )
 }
 

@@ -37,6 +37,18 @@ data class StorageSpace(
     val total: Long,
 )
 
+/** 应用专属备份目录中尚未持久化到公共存储的文件分类。 */
+enum class LocalBackupKind { UBUNTU_ENV, ROOTFS, PROJECT }
+
+/** 应用专属备份目录中尚未持久化到公共存储的备份文件。 */
+data class LocalBackup(
+    val name: String,
+    val kind: LocalBackupKind,
+    val hash: String,
+    val timestamp: Long,
+    val size: Long,
+)
+
 /**
  * 应用可写目录与 guest `/sdcard` 的桥。
  *
@@ -155,6 +167,66 @@ class StorageBridge(
         suffix: String,
     ): List<ExportedFile> = downloads.list(relativePath, namePrefix, suffix)
 
+    /** 列出应用专属备份目录中的备份文件（.sha256 校验旁文件合并到对应归档），按时间降序。 */
+    fun listLocalBackups(): List<LocalBackup> {
+        val files = BackupPaths.localDir(guestRoot).listFiles() ?: return emptyList()
+        return files
+            .filter { it.isFile && !it.name.endsWith(BackupPaths.CHECKSUM_SUFFIX, ignoreCase = true) }
+            .map { file ->
+                LocalBackup(
+                    name = file.name,
+                    kind = localBackupKind(file.name),
+                    hash = readChecksum(File(file.parentFile, file.name + BackupPaths.CHECKSUM_SUFFIX)),
+                    timestamp = BackupPaths.backupTimestamp(file.name) ?: file.lastModified(),
+                    size = file.length(),
+                )
+            }.sortedWith(compareByDescending<LocalBackup> { it.timestamp }.thenByDescending { it.name })
+    }
+
+    /** 把应用内备份文件及同名校验文件持久化到公共 Download/backups；主文件导出成功后删除应用内副本。 */
+    fun persistLocalBackup(name: String): Boolean {
+        val file = localBackupFile(name) ?: return false
+        if (!file.isFile) return false
+        val guestPath = hostToGuest(file) ?: return false
+        exportGuest(guestPath, deleteLocal = false) ?: return false
+        val checksum = File(file.parentFile, name + BackupPaths.CHECKSUM_SUFFIX)
+        if (checksum.isFile) {
+            hostToGuest(checksum)?.let { exportGuest(it, deleteLocal = false) }
+        }
+        file.delete()
+        checksum.delete()
+        return true
+    }
+
+    /** 删除应用内备份文件及同名校验文件。 */
+    fun deleteLocalBackup(name: String): Boolean {
+        val file = localBackupFile(name) ?: return false
+        val removed = file.delete()
+        File(file.parentFile, name + BackupPaths.CHECKSUM_SUFFIX).delete()
+        return removed
+    }
+
+    /** 校验备份名并定位应用内文件；越界、校验旁文件或目录返回 null。 */
+    private fun localBackupFile(name: String): File? {
+        if (name.endsWith(BackupPaths.CHECKSUM_SUFFIX, ignoreCase = true)) return null
+        if (name.isBlank() || name.contains('/') || name.contains('\\') || name == "." || name == "..") return null
+        return File(BackupPaths.localDir(guestRoot), name)
+    }
+
+    /** 读取 sha256sum 旁文件首行首列哈希；缺失或读取失败返回占位符。 */
+    private fun readChecksum(file: File): String {
+        if (!file.isFile) return HASH_MISSING
+        return runCatching {
+            file
+                .bufferedReader()
+                .use { it.readLine() }
+                ?.trim()
+                ?.substringBefore(' ')
+                ?.takeIf { it.isNotEmpty() }
+                ?: HASH_MISSING
+        }.getOrDefault(HASH_MISSING)
+    }
+
     /** 读取公共 Download 里的本应用文件。 */
     fun openExported(uri: Uri): java.io.InputStream? = downloads.open(uri)
 
@@ -227,6 +299,9 @@ class StorageBridge(
         /** 公共备份目录的 MediaStore 相对路径。 */
         const val BACKUP_RELATIVE_PATH = BackupPaths.RELATIVE_PATH
 
+        /** 缺少 .sha256 旁文件时的哈希占位符。 */
+        const val HASH_MISSING = "—"
+
         /** 固定宿主备份目录（guest 可见路径）：构建、备份与导入/导出共用。 */
         const val BACKUP_DIR_PATH = BackupPaths.GUEST_DIR + "/"
 
@@ -246,6 +321,15 @@ class StorageBridge(
                         .takeIf { it.isNotEmpty() && !it.contains('/') }
                         ?.let { DOWNLOAD_RELATIVE_PATH }
                 else -> null
+            }
+
+        /** 按文件名契约归类备份目录中的文件。 */
+        @JvmStatic
+        fun localBackupKind(name: String): LocalBackupKind =
+            when {
+                BackupPaths.isIncrementalBackup(name) -> LocalBackupKind.UBUNTU_ENV
+                name == BackupPaths.ROOTFS_NAME -> LocalBackupKind.ROOTFS
+                else -> LocalBackupKind.PROJECT
             }
 
         /** 目录所在卷的可用/总空间；dir 为 null 或无法读取（total<=0）时 available=false。可用字节取 StorageManager 的可分配字节。 */

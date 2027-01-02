@@ -240,6 +240,12 @@ object TestTags {
 
     fun restoreCopyDelete(name: String) = "restore_copy_delete_$name"
 
+    fun localBackupItem(name: String) = "local_backup_item_$name"
+
+    fun localBackupSave(name: String) = "local_backup_save_$name"
+
+    fun localBackupDelete(name: String) = "local_backup_delete_$name"
+
     fun dialogFieldOption(
         index: Int,
         optionIndex: Int,

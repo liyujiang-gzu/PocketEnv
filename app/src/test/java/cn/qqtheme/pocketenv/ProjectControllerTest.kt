@@ -17,7 +17,9 @@ import android.os.Looper
 import cn.qqtheme.pocketenv.project.ui.ProjectTab
 import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
 import cn.qqtheme.pocketenv.runtime.container.Rootfs
+import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.settings.repository.SettingsRepository
+import cn.qqtheme.pocketenv.shared.model.BackupPaths
 import cn.qqtheme.pocketenv.shared.model.Projects
 import cn.qqtheme.pocketenv.shared.model.Toolbox
 import cn.qqtheme.pocketenv.shared.state.ConsentSection
@@ -42,6 +44,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import java.io.File
 import java.util.concurrent.CountDownLatch
 
 /** 项目台 Controller 级编排：首帧分流、初始化完成回调、同意弹窗与 onResume 刷新。 */
@@ -71,6 +74,22 @@ class ProjectControllerTest {
         opened.forEach { it.destroy() }
         opened.clear()
         Shadows.shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun `进入工作台时检测到本地备份弹出列表`() {
+        TestRootfs.fakeInstalled(app)
+        val dir = BackupPaths.localDir(StorageBridge(app).guestRoot).apply { mkdirs() }
+        File(dir, "rootfs.tar.gz").writeText("rootfs")
+        try {
+            val controller = buildActivity().projectController
+
+            controller.onCreate()
+
+            await { controller.ui.dialog is DialogState.LocalBackups }
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 
     @Test

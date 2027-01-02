@@ -137,4 +137,14 @@ sealed interface DialogEvent {
     data class RestoreCopyDeleteClicked(
         val name: String,
     ) : DialogEvent
+
+    /** [DialogState.LocalBackups] 点击某条备份的「持久保存」。 */
+    data class LocalBackupSaveClicked(
+        val name: String,
+    ) : DialogEvent
+
+    /** [DialogState.LocalBackups] 点击某条备份的「删除备份」。 */
+    data class LocalBackupDeleteClicked(
+        val name: String,
+    ) : DialogEvent
 }

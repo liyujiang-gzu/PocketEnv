@@ -19,6 +19,7 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
+import cn.qqtheme.pocketenv.shared.model.BackupPaths
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,6 +34,8 @@ import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
+import java.time.LocalDateTime
+import java.time.ZoneId
 
 /** 应用可写目录与公共 Download 的路径换算/导出桥。 */
 @RunWith(RobolectricTestRunner::class)
@@ -206,6 +209,118 @@ class StorageBridgeTest {
     @Test
     fun `准备目录会创建 Download 与 backups`() {
         assertTrue(File(bridge.guestRoot, "Download/backups").isDirectory)
+    }
+
+    @Test
+    fun `本地备份扫描列出全部文件并按时间降序归类`() {
+        val dir = BackupPaths.localDir(bridge.guestRoot).apply { mkdirs() }
+        File(dir, "ubuntu-delta-20260101-120000.tar.gz").writeText("old")
+        File(dir, "ubuntu-delta-20260101-120000.tar.gz.sha256").writeText("hash-1  ubuntu-delta-20260101-120000.tar.gz\n")
+        File(dir, "ubuntu-delta-20260102-120000.tar.gz").writeText("newer")
+        File(dir, "rootfs.tar.gz").writeText("rootfs")
+        File(dir, "rootfs.tar.gz.sha256").writeText("hash-rootfs  rootfs.tar.gz\n")
+        File(dir, "rootfs.tar.gz").setLastModified(stamp(2026, 1, 3))
+        File(dir, "demo-project-20260104-120000.zip").writeText("project")
+        File(dir, "demo-project-20260104-120000.zip").setLastModified(stamp(2026, 1, 4))
+        File(dir, "orphan.sha256").writeText("orphan-hash")
+
+        val backups = bridge.listLocalBackups()
+
+        assertEquals(
+            listOf(
+                "demo-project-20260104-120000.zip",
+                "rootfs.tar.gz",
+                "ubuntu-delta-20260102-120000.tar.gz",
+                "ubuntu-delta-20260101-120000.tar.gz",
+            ),
+            backups.map { it.name },
+        )
+        assertEquals(
+            listOf(LocalBackupKind.PROJECT, LocalBackupKind.ROOTFS, LocalBackupKind.UBUNTU_ENV, LocalBackupKind.UBUNTU_ENV),
+            backups.map { it.kind },
+        )
+        assertEquals("缺失校验文件时显示占位符", "—", backups[0].hash)
+        assertEquals("hash-rootfs", backups[1].hash)
+        assertEquals("hash-1", backups[3].hash)
+        assertEquals(5L, backups[2].size)
+        val expected =
+            LocalDateTime
+                .of(2026, 1, 1, 12, 0, 0)
+                .atZone(ZoneId.systemDefault())
+                .toInstant()
+                .toEpochMilli()
+        assertEquals(expected, backups[3].timestamp)
+    }
+
+    private fun stamp(
+        year: Int,
+        month: Int,
+        day: Int,
+    ): Long =
+        LocalDateTime
+            .of(year, month, day, 12, 0, 0)
+            .atZone(ZoneId.systemDefault())
+            .toInstant()
+            .toEpochMilli()
+
+    @Test
+    fun `持久保存本地备份导出归档与校验并删除应用内副本`() {
+        val dir = BackupPaths.localDir(bridge.guestRoot).apply { mkdirs() }
+        val name = "ubuntu-delta-20260101-120000.tar.gz"
+        File(dir, name).writeText("backup")
+        File(dir, "$name.sha256").writeText("abc  $name\n")
+
+        val ok = bridge.persistLocalBackup(name)
+
+        assertTrue(ok)
+        assertEquals(
+            setOf(name, "$name.sha256"),
+            downloads.exported.map { it.first.name }.toSet(),
+        )
+        assertTrue(downloads.exported.all { it.second == StorageBridge.BACKUP_RELATIVE_PATH })
+        assertEquals(
+            "校验文件按文本导出",
+            "text/plain",
+            downloads.exported.first { it.first.name.endsWith(".sha256") }.third,
+        )
+        assertFalse("持久保存后应删除应用内归档", File(dir, name).exists())
+        assertFalse("持久保存后应删除应用内校验文件", File(dir, "$name.sha256").exists())
+        assertTrue(bridge.listLocalBackups().isEmpty())
+    }
+
+    @Test
+    fun `删除本地备份同时删除归档与校验文件`() {
+        val dir = BackupPaths.localDir(bridge.guestRoot).apply { mkdirs() }
+        val name = "ubuntu-delta-20260101-120000.tar.gz"
+        File(dir, name).writeText("backup")
+        File(dir, "$name.sha256").writeText("abc  $name\n")
+
+        val ok = bridge.deleteLocalBackup(name)
+
+        assertTrue(ok)
+        assertFalse(File(dir, name).exists())
+        assertFalse(File(dir, "$name.sha256").exists())
+    }
+
+    @Test
+    fun `持久保存与删除支持根文件系统及项目导出备份`() {
+        val dir = BackupPaths.localDir(bridge.guestRoot).apply { mkdirs() }
+        val rootfs = File(dir, "rootfs.tar.gz").apply { writeText("rootfs") }
+        File(dir, "rootfs.tar.gz.sha256").writeText("abc  rootfs.tar.gz\n")
+        val project = File(dir, "demo-20260101-120000.zip").apply { writeText("project") }
+
+        assertTrue(bridge.persistLocalBackup("rootfs.tar.gz"))
+        assertFalse(rootfs.exists())
+        assertFalse(File(dir, "rootfs.tar.gz.sha256").exists())
+        assertTrue(bridge.deleteLocalBackup("demo-20260101-120000.zip"))
+        assertFalse(project.exists())
+    }
+
+    @Test
+    fun `拒绝越界或校验旁文件作为备份操作`() {
+        assertFalse(bridge.persistLocalBackup("../evil.tar.gz"))
+        assertFalse(bridge.deleteLocalBackup("../evil.tar.gz"))
+        assertFalse(bridge.deleteLocalBackup("rootfs.tar.gz.sha256"))
     }
 
     @Test
