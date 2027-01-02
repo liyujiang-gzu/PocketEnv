@@ -226,6 +226,7 @@ class ComponentsTest {
                             listOf(
                                 DialogState.BrowserOption("chromium", "Chromium", installed = true),
                                 DialogState.BrowserOption("firefox", "Firefox", installed = false),
+                                DialogState.BrowserOption("webkit", "WebKit", installed = true),
                             ),
                         initialSelected = "chromium",
                         devices = listOf("iPhone 15", "iPhone 15 Pro Max"),
@@ -242,6 +243,8 @@ class ComponentsTest {
                 )
             }
         }
+        val labelStarts = listOf("Chromium", "Firefox", "WebKit").map { compose.onNodeWithText(it).getBoundsInRoot().left }
+        assertEquals("三个浏览器条目的单选与标签应左对齐", 1, labelStarts.distinct().size)
         compose.onNodeWithTag(TestTags.dialogBrowserAction("firefox")).performClick()
         assertEquals("firefox", action)
         compose.onNodeWithTag(TestTags.dialogBrowserDevice()).performClick()

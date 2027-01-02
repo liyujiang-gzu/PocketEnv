@@ -43,6 +43,8 @@ class SkillPacksTest {
         assertTrue("中文应从 Gitee 下载", zhInstall.contains("https://gitee.com/li_yu_jiang/PocketEnv/raw/main/.agents/skills/compliance-review/SKILL.md"))
         assertFalse("中文不应从 GitHub 下载", zhInstall.contains("github"))
         assertTrue("应保存到通用技能目录", zhInstall.contains("\"\$HOME/.agents/skills/compliance-review/SKILL.md\""))
+        assertTrue("安装前应打印开始日志", zhInstall.startsWith("echo '==> 即将开始安装 compliance-review'"))
+        assertTrue("安装后应打印完成日志", zhInstall.endsWith("echo '==> compliance-review 安装完成'"))
         assertFalse("合规审查不走 npx", zhInstall.contains("npx"))
         val enInstall = SkillPacks.installCommand(SkillPacks.COMPLIANCE_REVIEW_ID, "en")
         assertTrue("英文应从 GitHub 下载", enInstall.contains("https://raw.githubusercontent.com/liyujiang-gzu/PocketEnv/main/.agents/skills/compliance-review/SKILL.md"))
