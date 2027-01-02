@@ -722,13 +722,22 @@ class ProjectViewModelTest {
     }
 
     @Test
-    fun `checkUpdateOnStartup 未同意隐私政策时不发起请求`() {
+    fun `checkUpdateOnStartup 未同意隐私政策时不发起请求且不消耗启动检查`() {
         runBlocking { ConsentSection.setConsentGranted(app, false) }
+        val fetched = CountDownLatch(1)
         var fetches = 0
-        fakeUpdateRepo("{}") { fetches++ }
+        fakeUpdateRepo("{}") {
+            fetches++
+            fetched.countDown()
+        }
         viewModel.checkUpdateOnStartup()
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        viewModel.checkUpdateOnStartup()
+        assertFalse("同意前不得出站请求", fetched.await(200, TimeUnit.MILLISECONDS))
         assertEquals("同意前不得出站请求", 0, fetches)
+        runBlocking { ConsentSection.setConsentGranted(app, true) }
+        viewModel.checkUpdateOnStartup()
+        await { fetches == 1 }
+        assertEquals("同意后只补做一次检查", 1, fetches)
     }
 
     @Test
