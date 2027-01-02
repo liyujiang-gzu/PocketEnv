@@ -9,6 +9,7 @@ plugins {
     jacoco
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
     alias(libs.plugins.spotless)
 }
 
@@ -67,6 +68,11 @@ listOf("androidApis", "androidTestUtil", "coreLibraryDesugaring", "lintChecks", 
 // spotlessXXXX 是 Spotless 插件为解析 ktlint 等工具依赖而自建的配置（名字带动态后缀），
 // 同样无法生成稳定锁状态，按前缀匹配一并关闭。
 configurations.matching { it.name.startsWith("spotless") }.configureEach {
+    resolutionStrategy.deactivateDependencyLocking()
+}
+// AGP 为 KSP 自建的内部配置（如 _agp_internal_debug_kspClasspath）同样不在稳定锁范围，
+// 注解处理器 classpath 已由 ksp*ProcessorClasspath 锁定。
+configurations.matching { it.name.startsWith("_agp_internal_") }.configureEach {
     resolutionStrategy.deactivateDependencyLocking()
 }
 
@@ -323,8 +329,12 @@ dependencies {
     runtimeOnly(libs.slf4j.simple)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.core)
+    implementation(libs.kotlinx.serialization.json)
     // 偏好持久化（阶段二：SharedPreferences 替换为 DataStore）
     implementation(libs.androidx.datastore.preferences)
+    // 派活任务持久化：Room + KSP 生成 DAO 实现
+    implementation(libs.androidx.room.runtime)
+    ksp(libs.androidx.room.compiler)
     // Robolectric：JVM 上运行依赖 Android framework 的单元测试（如 SharedPreferences）
     testImplementation(libs.robolectric)
     // Mockito：mock 构造器以模拟 IO 失败等分支（如编辑器文件读写）

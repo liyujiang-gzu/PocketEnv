@@ -72,7 +72,7 @@
     },
     {
         "name": "annotation-experimental",
-        "version": "1.4.1",
+        "version": "1.5.0",
         "license": "Apache-2.0",
         "homepage": "https://developer.android.com/jetpack/androidx",
         "sourceUrl": null,
@@ -764,6 +764,24 @@
         "type": "gradle"
     },
     {
+        "name": "room-common-jvm",
+        "version": "2.8.5",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "room-runtime-android",
+        "version": "2.8.5",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
         "name": "runtime-android",
         "version": "1.12.1",
         "license": "Apache-2.0",
@@ -860,6 +878,24 @@
         "homepage": "https://github.com/Rosemoe/sora-editor",
         "sourceUrl": "https://github.com/Rosemoe/sora-editor/archive/refs/tags/0.24.7.zip",
         "licenseFile": "licenses/LGPL-2.1.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "sqlite-android",
+        "version": "2.6.2",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
+        "licenseFile": "licenses/Apache-2.0.txt",
+        "type": "gradle"
+    },
+    {
+        "name": "sqlite-framework-android",
+        "version": "2.6.2",
+        "license": "Apache-2.0",
+        "homepage": "https://developer.android.com/jetpack/androidx",
+        "sourceUrl": null,
+        "licenseFile": "licenses/Apache-2.0.txt",
         "type": "gradle"
     },
     {

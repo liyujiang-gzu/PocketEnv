@@ -13,10 +13,14 @@
 package cn.qqtheme.pocketenv
 
 import android.os.Looper
+import cn.qqtheme.pocketenv.acp.AgentTurnEvent
+import cn.qqtheme.pocketenv.project.store.DispatchTaskStore
 import cn.qqtheme.pocketenv.project.ui.AgentLoadState
+import cn.qqtheme.pocketenv.project.ui.DispatchTask
 import cn.qqtheme.pocketenv.project.ui.ProjectMenuKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
+import cn.qqtheme.pocketenv.project.ui.TaskGroup
 import cn.qqtheme.pocketenv.project.ui.dismissGitMissingDialog
 import cn.qqtheme.pocketenv.project.ui.dismissNewProjectMenu
 import cn.qqtheme.pocketenv.project.ui.selectNewProjectTemplate
@@ -101,6 +105,100 @@ class ProjectViewModelTest {
         val prefs = Prefs(app)
         val stored = runBlocking { prefs.string(prefs.workspace) }
         assertEquals("~/proj", stored)
+    }
+
+    @Test
+    fun `重启后恢复历史任务且不覆盖当前会话新任务`() {
+        val store =
+            FakeDispatchTaskStore(
+                listOf(
+                    dispatchTask("old", createdAt = 1_000L),
+                    dispatchTask("newer", createdAt = 3_000L),
+                ),
+            )
+        viewModel.taskStore = store
+        viewModel.ui.tasks = listOf(dispatchTask("memory", createdAt = 2_000L))
+
+        viewModel.loadPersistedTasks()
+
+        await { viewModel.ui.tasks.map { it.id } == listOf("newer", "memory", "old") }
+    }
+
+    @Test
+    fun `任务状态变更后重启恢复最新快照`() {
+        val store = FakeDispatchTaskStore()
+        viewModel.taskStore = store
+        val task = dispatchTask("new", createdAt = 1_000L)
+
+        viewModel.persistTask(task)
+        viewModel.persistTask(task.copy(group = TaskGroup.DONE, stopped = true))
+        await {
+            store.tasks.singleOrNull()?.let { it.group == TaskGroup.DONE && it.stopped } == true
+        }
+
+        val restarted = ProjectViewModel(app)
+        restarted.taskStore = store
+        restarted.loadPersistedTasks()
+
+        await {
+            restarted.ui.tasks
+                .singleOrNull()
+                ?.let { it.group == TaskGroup.DONE && it.stopped } == true
+        }
+    }
+
+    @Test
+    fun `单条任务写入失败不影响后续任务恢复`() {
+        val written = mutableListOf<DispatchTask>()
+        viewModel.taskStore =
+            object : DispatchTaskStore {
+                override suspend fun load(): List<DispatchTask> = emptyList()
+
+                override suspend fun upsert(task: DispatchTask) {
+                    if (task.id == "fail") throw IllegalStateException("磁盘已满")
+                    written += task
+                }
+            }
+
+        viewModel.persistTask(dispatchTask("fail", createdAt = 1_000L))
+        viewModel.persistTask(dispatchTask("ok", createdAt = 2_000L))
+
+        await {
+            written.any { it.id == "ok" }
+        }
+    }
+
+    private fun dispatchTask(
+        id: String,
+        createdAt: Long,
+    ): DispatchTask =
+        DispatchTask(
+            id = id,
+            title = "标题 $id",
+            task = "任务 $id",
+            projectName = "demo",
+            agentId = "opencode",
+            agentName = "OpenCode",
+            workflow = "自由任务",
+            branch = "feat/$id",
+            baseBranch = "main",
+            worktreeDir = "/root/work/.worktrees/$id",
+            group = TaskGroup.WAIT,
+            events = listOf(AgentTurnEvent.Text("事件 $id")),
+            createdAt = createdAt,
+        )
+
+    private class FakeDispatchTaskStore(
+        initial: List<DispatchTask> = emptyList(),
+    ) : DispatchTaskStore {
+        val tasks: MutableList<DispatchTask> = initial.toMutableList()
+
+        override suspend fun load(): List<DispatchTask> = tasks.toList()
+
+        override suspend fun upsert(task: DispatchTask) {
+            tasks.removeAll { it.id == task.id }
+            tasks.add(0, task)
+        }
     }
 
     @Test

@@ -49,7 +49,7 @@ enum class TaskFilter {
     DONE,
 }
 
-/** 任务卡片与详情的数据快照（内存态，由派活状态机实时更新）。 */
+/** 任务卡片与详情的数据快照（由派活状态机实时更新，并持久化到 SQLite）。 */
 data class DispatchTask(
     val id: String,
     val title: String,
@@ -65,6 +65,8 @@ data class DispatchTask(
     val events: List<AgentTurnEvent> = emptyList(),
     val error: String? = null,
     val stopped: Boolean = false,
+    /** 创建时间戳（毫秒），用于任务列表持久化后的降序排序。 */
+    val createdAt: Long = 0L,
 )
 
 /**

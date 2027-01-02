@@ -6,6 +6,8 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
     // Navigation 3 的路由 key 用 kotlinx.serialization 持久化到 saved state
     alias(libs.plugins.kotlin.serialization) apply false
+    // Room 注解处理（KSP）
+    alias(libs.plugins.ksp) apply false
     // 代码风格与版权头
     alias(libs.plugins.spotless) apply false
 }

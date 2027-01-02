@@ -19,33 +19,42 @@ import com.agentclientprotocol.model.SessionUpdate
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 
 /**
  * PADE 语义的智能体回合事件流。由 [AcpToEventMapper] 把 ACP 会话更新与回合结束翻译而来，
  * 供界面渲染进度 / 文本 / 工具调用 / 错误。对应 Python 参考桥 `acp-to-agui` 的 AG-UI 事件。
+ *
+ * <p>事件随派活任务一起持久化到 SQLite（JSON 列），故需要 kotlinx.serialization 支持。
  */
+@Serializable
 sealed class AgentTurnEvent {
     /** 智能体思考片段（reasoning）。 */
+    @Serializable
     data class Reasoning(
         val content: String,
     ) : AgentTurnEvent()
 
     /** 智能体文本内容片段（agent_message / agent_message_chunk 的 text）。 */
+    @Serializable
     data class Text(
         val content: String,
     ) : AgentTurnEvent()
 
     /** 工具调用（tool_call / tool_call_update）。 */
+    @Serializable
     data class ToolCall(
         val name: String,
         val input: String,
     ) : AgentTurnEvent()
 
     /** 回合正常结束。 */
+    @Serializable
     data object Finished : AgentTurnEvent()
 
     /** 回合出错。 */
+    @Serializable
     data class Error(
         val message: String,
     ) : AgentTurnEvent()

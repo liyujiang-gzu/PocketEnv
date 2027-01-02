@@ -28,23 +28,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -68,8 +63,7 @@ private const val COLLAPSED_PROJECT_CHIPS = 4
 private val DispatchSummaryBarReserve = 96.dp
 
 /**
- * 派活页：三步折叠卡片（项目 → 智能体 → 任务）+ 固定底部摘要栏。
- * 对齐 PADE 派活原型：选项目后进入智能体，选智能体后进入任务。
+ * 派活页：三步全展开卡片（项目 → 智能体 → 任务）+ 固定底部摘要栏。
  */
 @Composable
 internal fun DispatchWorkbench(
@@ -96,7 +90,6 @@ internal fun DispatchWorkbench(
             project != null &&
             baseBranch.isNotBlank() &&
             agentId.isNotBlank()
-    var openStep by rememberSaveable { mutableIntStateOf(1) }
     var projectsExpanded by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
@@ -111,8 +104,6 @@ internal fun DispatchWorkbench(
                     step = 1,
                     title = stringResource(R.string.pade_dispatch_step_project),
                     summary = project?.let { "${it.name()} @ $baseBranch" } ?: stringResource(R.string.pade_dispatch_no_projects),
-                    open = openStep == 1,
-                    onToggle = { openStep = if (openStep == 1) 0 else 1 },
                     testTag = TestTags.HUB_PADE_STEP_PREFIX + "1",
                 ) {
                     DispatchProjectStep(
@@ -122,7 +113,6 @@ internal fun DispatchWorkbench(
                         projectsExpanded = projectsExpanded,
                         onToggleExpanded = { projectsExpanded = !projectsExpanded },
                         callbacks = callbacks,
-                        onProjectSelected = { openStep = 2 },
                         onBranchSelected = { callbacks.onDispatchBaseBranch(it) },
                     )
                 }
@@ -132,15 +122,12 @@ internal fun DispatchWorkbench(
                     step = 2,
                     title = stringResource(R.string.pade_dispatch_step_agent),
                     summary = selectedAgent?.title(context) ?: stringResource(R.string.pade_dispatch_no_agents),
-                    open = openStep == 2,
-                    onToggle = { openStep = if (openStep == 2) 0 else 2 },
                     testTag = TestTags.HUB_PADE_STEP_PREFIX + "2",
                 ) {
                     DispatchAgentStep(
                         agents = agents,
                         selectedId = agentId,
                         callbacks = callbacks,
-                        onAgentSelected = { openStep = 3 },
                     )
                 }
             }
@@ -149,8 +136,6 @@ internal fun DispatchWorkbench(
                     step = 3,
                     title = stringResource(R.string.pade_dispatch_step_task),
                     summary = taskTitle.ifBlank { stringResource(R.string.pade_dispatch_task_not_set) },
-                    open = openStep == 3,
-                    onToggle = { openStep = if (openStep == 3) 0 else 3 },
                     testTag = TestTags.HUB_PADE_STEP_PREFIX + "3",
                 ) {
                     DispatchTaskStep(state = state, callbacks = callbacks)
@@ -190,14 +175,12 @@ internal fun DispatchWorkbench(
     }
 }
 
-/** 单个步骤卡片：编号圆点 + 标题 + 右侧摘要 + 展开箭头；展开时边框高亮。 */
+/** 单个步骤卡片：编号圆点 + 标题 + 右侧摘要，内容区始终展开。 */
 @Composable
 private fun DispatchStepCard(
     step: Int,
     title: String,
     summary: String,
-    open: Boolean,
-    onToggle: () -> Unit,
     testTag: String,
     content: @Composable () -> Unit,
 ) {
@@ -206,7 +189,7 @@ private fun DispatchStepCard(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(14.dp),
         color = colors.surface,
-        border = BorderStroke(1.dp, if (open) colors.primary else colors.outlineVariant),
+        border = BorderStroke(1.dp, colors.primary),
     ) {
         Column {
             Row(
@@ -214,7 +197,6 @@ private fun DispatchStepCard(
                     Modifier
                         .fillMaxWidth()
                         .testTag(testTag)
-                        .clickable(onClick = onToggle)
                         .padding(horizontal = 14.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -222,14 +204,14 @@ private fun DispatchStepCard(
                 Surface(
                     modifier = Modifier.size(22.dp),
                     shape = CircleShape,
-                    color = if (open) colors.primary else colors.surfaceContainerHigh,
+                    color = colors.primary,
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Text(
                             text = step.toString(),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
-                            color = if (open) colors.onPrimary else colors.onSurfaceVariant,
+                            color = colors.onPrimary,
                         )
                     }
                 }
@@ -247,20 +229,12 @@ private fun DispatchStepCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = null,
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp).rotate(if (open) 90f else 0f),
-                )
             }
-            if (open) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    content()
-                }
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                content()
             }
         }
     }
@@ -276,7 +250,6 @@ private fun DispatchProjectStep(
     projectsExpanded: Boolean,
     onToggleExpanded: () -> Unit,
     callbacks: WorkbenchCallbacks,
-    onProjectSelected: () -> Unit,
     onBranchSelected: (String) -> Unit,
 ) {
     Text(
@@ -303,10 +276,7 @@ private fun DispatchProjectStep(
                     detail = project.type(),
                     selected = selected,
                     testTag = TestTags.HUB_PADE_PROJECT + "_" + project.name(),
-                    onClick = {
-                        callbacks.onDispatchProject(project.name())
-                        onProjectSelected()
-                    },
+                    onClick = { callbacks.onDispatchProject(project.name()) },
                 )
             }
         }
@@ -366,7 +336,6 @@ private fun DispatchAgentStep(
     agents: List<Toolbox.Tool>,
     selectedId: String,
     callbacks: WorkbenchCallbacks,
-    onAgentSelected: () -> Unit,
 ) {
     val context = LocalContext.current
     val comingSoon = stringResource(R.string.project_coming_soon)
@@ -394,7 +363,6 @@ private fun DispatchAgentStep(
                     onClick = {
                         if (agent.acpLaunchCommand() != null) {
                             callbacks.onDispatchAgent(agent.id())
-                            onAgentSelected()
                         } else {
                             SnackbarManager.info(comingSoon)
                         }

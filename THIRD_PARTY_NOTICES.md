@@ -1,6 +1,6 @@
 # 第三方组件与开源许可清单
 
-自动生成，共 **117** 个组件。重新生成：`./gradlew generateLicenseReport`
+自动生成，共 **121** 个组件。重新生成：`./gradlew generateLicenseReport`
 
 | 组件 | 版本 | 许可 | 来源 | 主页 |
 |---|---|---|---|---|
@@ -12,7 +12,7 @@
 | activity-ktx | 1.12.4 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | animation-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | animation-core-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
-| annotation-experimental | 1.4.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| annotation-experimental | 1.5.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotation-jvm | 1.11.0 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | annotations | 23.0.0 | Apache-2.0 | gradle | https://github.com/JetBrains/java-annotations |
 | Apache Commons Compress | 1.28.0 | Apache-2.0 | gradle | https://commons.apache.org/proper/commons-compress/ |
@@ -89,6 +89,8 @@
 | regex-lib | 1.0.2 | Apache-2.0 | gradle | — |
 | regex-lib-oniguruma | 1.0.3 | Apache-2.0 | gradle | — |
 | regex-lib-re2j | 1.0.2 | Apache-2.0 | gradle | — |
+| room-common-jvm | 2.8.5 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| room-runtime-android | 2.8.5 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | runtime-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | runtime-annotation-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | runtime-retain-android | 1.12.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
@@ -100,6 +102,8 @@
 | slf4j-simple | 2.0.16 | MIT | gradle | https://github.com/qos-ch/slf4j |
 | sora-editor | 0.24.7 | LGPL-2.1 | gradle | https://github.com/Rosemoe/sora-editor |
 | sora-editor language-monarch | 0.24.7 | LGPL-2.1 | gradle | https://github.com/Rosemoe/sora-editor |
+| sqlite-android | 2.6.2 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
+| sqlite-framework-android | 2.6.2 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | startup-runtime | 1.1.1 | Apache-2.0 | gradle | https://developer.android.com/jetpack/androidx |
 | terminal-emulator | 0.118.0 | Apache-2.0 | gradle | https://github.com/termux/termux-app |
 | Termux terminal-view | 0.118.0 | Apache-2.0 | gradle | https://github.com/termux/termux-app |

@@ -23,6 +23,8 @@ import cn.qqtheme.pocketenv.R
 import cn.qqtheme.pocketenv.host.AppExit
 import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.project.repository.ProjectRepository
+import cn.qqtheme.pocketenv.project.store.DispatchTaskStore
+import cn.qqtheme.pocketenv.project.store.RoomDispatchTaskStore
 import cn.qqtheme.pocketenv.runtime.container.RunningCommand
 import cn.qqtheme.pocketenv.runtime.storage.StorageBridge
 import cn.qqtheme.pocketenv.shared.git.GitCoordinator
@@ -45,6 +47,8 @@ import cn.qqtheme.pocketenv.shared.util.UpdateSupport
 import cn.qqtheme.pocketenv.shared.util.mergeLogTail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.util.ArrayList
 import java.util.HashMap
@@ -78,6 +82,44 @@ class ProjectViewModel(
     /** 应用可写目录与公共 Download 的桥；测试可替换以注入 fake。 */
     @JvmField
     var storage: StorageBridge = StorageBridge(application)
+
+    /** 派活任务持久化存储；测试可替换以注入 fake。 */
+    @JvmField
+    var taskStore: DispatchTaskStore = RoomDispatchTaskStore.create(application)
+
+    /** 任务写入串行化：避免并发 upsert 乱序覆盖较新的任务快照。 */
+    private val persistMutex = Mutex()
+
+    /** 持久化任务是否已加载，避免重复合并。 */
+    private var tasksLoaded = false
+
+    /** 从数据库加载派活任务并与当前内存任务合并（内存快照优先，新任务在前）。 */
+    fun loadPersistedTasks() {
+        if (tasksLoaded) return
+        tasksLoaded = true
+        viewModelScope.launch {
+            val loaded =
+                withContext(Dispatchers.IO) {
+                    runCatching { taskStore.load() }
+                        .onFailure { Log.w("ProjectViewModel", "load dispatch tasks failed", it) }
+                        .getOrDefault(emptyList())
+                }
+            if (loaded.isEmpty()) return@launch
+            ui.tasks = (ui.tasks + loaded).distinctBy { it.id }.sortedByDescending { it.createdAt }
+        }
+    }
+
+    /** 异步持久化单条派活任务；写入失败只记录日志，不阻断任务运行。 */
+    fun persistTask(task: DispatchTask) {
+        viewModelScope.launch {
+            persistMutex.withLock {
+                withContext(Dispatchers.IO) {
+                    runCatching { taskStore.upsert(task) }
+                        .onFailure { Log.w("ProjectViewModel", "persist dispatch task failed: ${task.id}", it) }
+                }
+            }
+        }
+    }
 
     /** 未持久化备份检查是否进行中：防止进入工作台时重复扫描。 */
     internal var backupCheckRunning = false
