@@ -14,13 +14,13 @@ package cn.qqtheme.pocketenv
 
 import android.os.Looper
 import cn.qqtheme.pocketenv.acp.AgentTurnEvent
+import cn.qqtheme.pocketenv.project.model.DispatchTask
+import cn.qqtheme.pocketenv.project.model.TaskGroup
 import cn.qqtheme.pocketenv.project.store.DispatchTaskStore
 import cn.qqtheme.pocketenv.project.ui.AgentLoadState
-import cn.qqtheme.pocketenv.project.ui.DispatchTask
 import cn.qqtheme.pocketenv.project.ui.ProjectMenuKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectTemplateKeys
 import cn.qqtheme.pocketenv.project.ui.ProjectViewModel
-import cn.qqtheme.pocketenv.project.ui.TaskGroup
 import cn.qqtheme.pocketenv.project.ui.dismissGitMissingDialog
 import cn.qqtheme.pocketenv.project.ui.dismissNewProjectMenu
 import cn.qqtheme.pocketenv.project.ui.selectNewProjectTemplate
@@ -52,6 +52,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
+import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -145,6 +146,36 @@ class ProjectViewModelTest {
                 .singleOrNull()
                 ?.let { it.group == TaskGroup.DONE && it.stopped } == true
         }
+    }
+
+    @Test
+    fun `流式任务快照合并落库且终态立即保存`() {
+        val written = CopyOnWriteArrayList<DispatchTask>()
+        viewModel.taskStore =
+            object : DispatchTaskStore {
+                override suspend fun load(): List<DispatchTask> = emptyList()
+
+                override suspend fun upsert(task: DispatchTask) {
+                    written += task
+                }
+            }
+        val base = dispatchTask("stream", createdAt = 1_000L)
+        repeat(200) { index ->
+            viewModel.persistTaskThrottled(
+                base.copy(group = TaskGroup.RUN, events = listOf(AgentTurnEvent.Text("片段 $index"))),
+            )
+        }
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
+        await { written.isNotEmpty() }
+
+        assertTrue("流式中间快照应按间隔合并，实际写入 ${written.size} 次", written.size <= 2)
+        val latest = written.last()
+        assertEquals("片段 199", (latest.events.single() as AgentTurnEvent.Text).content)
+
+        val finished = base.copy(group = TaskGroup.REVIEW, events = listOf(AgentTurnEvent.Text("完成")))
+        viewModel.persistTask(finished)
+        await { written.lastOrNull() == finished }
+        assertTrue("终态应立即追加，实际写入 ${written.size} 次", written.size <= 3)
     }
 
     @Test

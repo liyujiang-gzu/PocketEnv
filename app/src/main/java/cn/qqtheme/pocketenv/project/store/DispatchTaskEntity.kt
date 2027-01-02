@@ -16,7 +16,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-/** 派活任务的 Room 实体：字段与 [cn.qqtheme.pocketenv.project.ui.DispatchTask] 一一对应，事件流存 JSON。 */
+/** 派活任务的 Room 实体：字段与 [cn.qqtheme.pocketenv.project.model.DispatchTask] 一一对应，事件流存 JSON。 */
 @Entity(tableName = "dispatch_tasks")
 internal data class DispatchTaskEntity(
     @PrimaryKey val id: String,

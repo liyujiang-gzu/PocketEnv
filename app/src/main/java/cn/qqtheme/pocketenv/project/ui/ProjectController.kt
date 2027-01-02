@@ -27,6 +27,8 @@ import cn.qqtheme.pocketenv.host.AppHost
 import cn.qqtheme.pocketenv.host.AppRestart
 import cn.qqtheme.pocketenv.host.Navigator
 import cn.qqtheme.pocketenv.host.TerminalRoute
+import cn.qqtheme.pocketenv.project.model.DispatchTask
+import cn.qqtheme.pocketenv.project.model.TaskGroup
 import cn.qqtheme.pocketenv.project.ui.DispatchController
 import cn.qqtheme.pocketenv.project.ui.DispatchState
 import cn.qqtheme.pocketenv.runtime.container.ProotProcessStarter
@@ -520,8 +522,11 @@ class ProjectController(
         return id
     }
 
-    /** 更新当前派活任务快照并持久化；无任务（或已被清理）时忽略。 */
-    private fun updateCurrentTask(transform: (DispatchTask) -> DispatchTask) {
+    /** 更新当前派活任务快照并持久化；流式事件用节流写入，终态默认立即落库。 */
+    private fun updateCurrentTask(
+        throttled: Boolean = false,
+        transform: (DispatchTask) -> DispatchTask,
+    ) {
         val id = dispatchTaskId ?: return
         val current = viewModel.ui.tasks.firstOrNull { it.id == id } ?: return
         val updated = transform(current)
@@ -529,7 +534,11 @@ class ProjectController(
             viewModel.ui.tasks.map {
                 if (it.id == id) updated else it
             }
-        viewModel.persistTask(updated)
+        if (throttled) {
+            viewModel.persistTaskThrottled(updated)
+        } else {
+            viewModel.persistTask(updated)
+        }
     }
 
     /** 派活状态机回调：将状态同步到 [DispatchUiState] 与当前任务快照。 */
@@ -551,7 +560,9 @@ class ProjectController(
                 dispatch.running = true
                 dispatch.error = null
                 dispatch.events = state.events
-                updateCurrentTask { it.copy(group = TaskGroup.RUN, events = state.events, error = null) }
+                updateCurrentTask(throttled = true) {
+                    it.copy(group = TaskGroup.RUN, events = state.events, error = null)
+                }
             }
             is DispatchState.Finished -> {
                 dispatch.running = false

@@ -15,8 +15,8 @@ package cn.qqtheme.pocketenv.project.store
 import android.content.Context
 import android.util.Log
 import cn.qqtheme.pocketenv.acp.AgentTurnEvent
-import cn.qqtheme.pocketenv.project.ui.DispatchTask
-import cn.qqtheme.pocketenv.project.ui.TaskGroup
+import cn.qqtheme.pocketenv.project.model.DispatchTask
+import cn.qqtheme.pocketenv.project.model.TaskGroup
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
